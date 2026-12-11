@@ -101,7 +101,7 @@ function testeErros(): int
 
     // SQLSTATE 23000 é qualquer violação de integridade; só a UNIQUE de cpf
     // pode ser traduzida como cpf_conflict.
-    $arquivoIntegridade = sys_get_temp_dir() . '/crud-pessoas-integridade.log';
+    $arquivoIntegridade = sys_get_temp_dir() . '/quadro-de-socios-integridade.log';
     @unlink($arquivoIntegridade);
     $logAnteriorIntegridade = ini_set('error_log', $arquivoIntegridade);
     $outraIntegridade = $handler->toResponse(
@@ -122,7 +122,7 @@ function testeErros(): int
     $casos++;
     @unlink($arquivoIntegridade);
 
-    $arquivoDeLog = sys_get_temp_dir() . '/crud-pessoas-erro.log';
+    $arquivoDeLog = sys_get_temp_dir() . '/quadro-de-socios-erro.log';
     @unlink($arquivoDeLog);
     $logAnterior = ini_set('error_log', $arquivoDeLog);
     $interno = $handler->toResponse(new RuntimeException('senha=segredo vazou no log'));

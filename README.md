@@ -1,435 +1,506 @@
-# Cadastro de Pessoas — CRUD didático (frontend + backend separados)
+# Quadro de Sócios
 
-Projeto de estudo que implementa um CRUD completo (**C**reate, **R**ead, **U**pdate, **D**elete) de pessoas
-(`nome`, `cpf`, `rg`, `nome da genitora`).
+A secretaria de uma associação, construída a partir do CRUD de pessoas do livro
+*Programação Web, Padrões e SOLID* (pasta [`livro/`](livro/)).
 
-O objetivo é **pedagógico**: mostrar, com o mínimo de ferramentas possível, como um frontend e um backend
-separados se comunicam por HTTP/JSON, e como organizar o código em camadas.
+O cadastro do livro continua igual: **nome, CPF, RG e nome da genitora**. O que este trabalho
+acrescenta é o que a secretaria faz com essas pessoas: elas aderem a um plano, recebem mensalidade
+todo mês e ficam **em dia** ou **atrasadas** conforme pagam.
 
-**Sem frameworks.** Nada de Laravel, Symfony, React, Vue, jQuery, Bootstrap, Composer ou npm.
-Apenas Apache, PHP, JavaScript, HTML, CSS e Docker. (O `frontend/package.json` existe só para
-declarar `type: module` e o script `npm test`; não há dependências para instalar.)
-
----
-
-## 1. Stack e portas
-
-| Camada        | Tecnologia                                 | Endereço                 |
-| ------------- | ------------------------------------------ | ------------------------ |
-| Frontend      | Apache `httpd:2.4-alpine` + HTML/CSS/JS    | http://localhost:8080    |
-| Backend (API) | Apache + PHP 8.3 (imagem `php:8.3-apache`) | http://localhost:8081    |
-| Banco         | SQLite via PDO (arquivo em volume Docker)  | interno ao backend       |
-
-```
-┌──────────────────────────┐        HTTP + JSON        ┌──────────────────────────┐
-│  Navegador               │  fetch() + CORS           │  API PHP                 │
-│  http://localhost:8080   │ ───────────────────────►  │  http://localhost:8081   │
-│  HTML + CSS + JS (ESM)   │ ◄───────────────────────  │  Router → Controller →   │
-└──────────────────────────┘        JSON / erros       │  Service → Repository    │
-                                                       │  → PDO → SQLite          │
-                                                       └──────────────────────────┘
-```
-
-Os dois containers são independentes: o frontend **não** executa PHP e a API **não** devolve HTML.
-O único contrato entre eles é a API JSON documentada abaixo.
+**Sem framework e sem dependências.** PHP 8.3, JavaScript, HTML, CSS, SQLite e Docker. Não há
+Composer nem `npm install`: o `frontend/package.json` existe só para declarar `"type": "module"`.
 
 ---
 
-## 2. Como executar
+## 1. O que o sistema faz
 
-Pré-requisitos: Docker e Docker Compose.
+| Função | O que é |
+| --- | --- |
+| **Pessoas** | O CRUD do livro: cadastrar, alterar, excluir e consultar, com validação de CPF. |
+| **Planos** | Catálogo com nome e valor mensal. Plano com sócio não pode ser excluído. |
+| **Adesão** | Torna a pessoa sócia: plano, dia de vencimento (1 a 28), data e e-mail opcional. Gera o número de matrícula. Dá para trocar de plano, desligar e readmitir. |
+| **Mensalidades** | Lança a cobrança de um mês para todos os sócios ativos de uma vez. Lançar de novo não duplica. |
+| **Baixa** | Registra o pagamento (data e forma), estorna uma baixa feita por engano e cancela um lançamento não pago. |
+| **Situação** | Calculada, nunca digitada: *em dia*, *atrasado* (quantas parcelas e quanto), *desligado* ou *sem adesão*. |
+| **Balanço** | O resumo: quadro social, caixa do mês, últimos seis meses, sócios por plano e quem mais deve. |
+
+A tela é uma só, em duas colunas. À esquerda fica o **quadro**: um cartão por pessoa, com o carimbo
+da situação, busca (nome, CPF ou matrícula) e filtro por situação. À direita fica a **pasta**, com
+quatro abas:
+
+- **Ficha**: dados pessoais, adesão e mensalidades da pessoa escolhida no quadro.
+- **Cobrança**: as mensalidades de um mês, com lançamento e baixa em sequência.
+- **Planos**: o catálogo.
+- **Balanço**: o resumo do mês.
+
+O que está aberto fica no endereço (`?aba=cobranca&pessoa=7&mes=2026-11`): voltar, avançar e
+recarregar funcionam, e o endereço de uma ficha pode ser guardado.
+
+---
+
+## 2. Como rodar
+
+### Com Docker
 
 ```bash
-# na raiz do projeto
 docker compose up --build
 ```
 
-Aguarde o backend ficar `healthy` e acesse <http://localhost:8080>.
+Espere a API ficar `healthy` e abra **<http://127.0.0.1:8080>**.
 
-Para parar:
-
-```bash
-docker compose down          # mantém o banco (volume)
-docker compose down -v       # apaga também o banco
-```
-
-Para ver logs:
+| O quê | Tecnologia | Endereço |
+| --- | --- | --- |
+| Site | Apache `httpd:2.4-alpine` servindo arquivos estáticos | <http://127.0.0.1:8080> |
+| API | Apache + PHP 8.3 (`php:8.3-apache`) | <http://127.0.0.1:8081> |
+| Banco | SQLite via PDO, em volume do Docker | interno à API |
 
 ```bash
+docker compose down        # para e mantém o banco
+docker compose down -v     # para e apaga o banco (volta aos dados de demonstração)
 docker compose logs -f backend
-docker compose logs -f frontend
 ```
+
+### Sem Docker (Windows, com PHP 8.3 instalado)
+
+```powershell
+.\iniciar.ps1
+```
+
+O script cria o banco em `backend/var/socios.sqlite`, carrega os dados de demonstração se ele
+estiver vazio e sobe os dois servidores embutidos do PHP. À mão, são quatro comandos:
+
+```powershell
+php backend\bin\init-db.php
+php backend\bin\semear.php
+php -S 127.0.0.1:8081 -t backend\public backend\public\index.php
+php -S 127.0.0.1:8080 frontend\servidor-local.php
+```
+
+Os dois últimos ficam rodando: use um terminal para cada. O PHP precisa da extensão `pdo_sqlite`.
+
+### Dados de demonstração
+
+Na primeira subida, com o banco vazio, entram 4 planos e 16 pessoas fictícias (e-mails
+`@exemplo.com`), com seis meses de mensalidades: sócios em dia, atrasados, um desligado e duas
+pessoas sem adesão. Se o banco já tiver qualquer pessoa ou plano, nada é carregado. As datas são
+contadas a partir do dia em que o banco é criado, então sempre há mensalidade vencida e a vencer.
+
+### Configuração
+
+| Variável | Para quê | Padrão |
+| --- | --- | --- |
+| `DB_PATH` | caminho do arquivo SQLite | `backend/var/socios.sqlite` |
+| `CORS_ALLOWED_ORIGINS` | origens que podem chamar a API, separadas por vírgula | `http://localhost:8080,http://127.0.0.1:8080` |
+
+O site descobre o endereço da API sozinho: **mesmo host da página, porta 8081**. Abrindo em
+`127.0.0.1:8080`, ele chama `127.0.0.1:8081`; abrindo em `localhost:8080`, chama `localhost:8081`.
 
 ---
 
-## 3. Estrutura do projeto
+## 3. Como o código está organizado
 
 ```
-.
-├── docker-compose.yml          # serviços da aplicação + perfis de teste
-├── backend/
-│   ├── Dockerfile              # php:8.3-apache + mod_rewrite
-│   ├── bin/init-db.php         # cria as tabelas na subida do container
-│   ├── database/schema.sql     # DDL do banco
-│   ├── docker/
-│   │   ├── apache-vhost.conf   # DocumentRoot -> public/
-│   │   ├── php.ini
-│   │   └── entrypoint.sh       # inicializa o banco e sobe o Apache
-│   ├── public/
-│   │   ├── index.php           # front controller (único arquivo acessível)
-│   │   └── .htaccess           # encaminha tudo para index.php
-│   ├── tests/                  # suítes sem PHPUnit, assertivas próprias
-│   │   ├── unidade.php         # runner: 109 casos, sem rede e sem banco em arquivo
-│   │   ├── rodar.php           # suíte HTTP contra o container: 54 casos
-│   │   ├── contrato.php        # 17 promessas de PessoaRepository, rodadas 2×
-│   │   ├── repositorioEmMemoria.php # dublê que prova o contrato sem SQL
-│   │   ├── assertivas.php      # micro-runner (afirmar, afirmarIgual, capturar)
-│   │   ├── http.php            # cliente HTTP mínimo (sem curl)
-│   │   ├── apoioHttp.php       # pedido à API, CPF novo, pessoa descartável
-│   │   ├── grupos/             # cpf, validação, resultado, rotas, serviço, erros
-│   │   └── casos/              # HTTP: crud e protocolo (CORS, 405, JSON)
-│   └── src/
-│       ├── autoload.php        # autoload PSR-4 sem Composer
-│       ├── Bootstrap.php       # composition root (monta as dependências)
-│       ├── Routes.php          # tabela de rotas da API
-│       ├── Config/             # variáveis de ambiente
-│       ├── Database/           # fábrica de conexão PDO
-│       ├── Domain/             # Pessoa, Cpf, ValidationResult, validador + interface
-│       ├── Repository/         # interface + implementação PDO
-│       ├── Service/            # regras de negócio (CPF único etc.)
-│       ├── Controller/         # tradução HTTP <-> serviço
-│       ├── Http/               # Request, Response, Router, Cors, ErrorHandler, Presenter
-│       └── Exception/          # erros com semântica HTTP (sem JSON)
-├── frontend/
-│   ├── Dockerfile              # httpd:2.4-alpine
-│   ├── package.json            # só metadados + script de teste (sem dependências)
-│   ├── tests/                  # suíte do navegador, sem npm install
-│   │   ├── rodar.js            # runner: 56 casos (cpf, validação, api, máscara)
-│   │   ├── assertivas.js       # micro-runner (afirmar, afirmarIgual, capturar)
-│   │   └── grupos/             # cpf, validação, api, formulário
-│   └── public/
-│       ├── index.html
-│       ├── css/style.css
-│       └── js/
-│           ├── config.js       # endereço da API
-│           ├── api.js          # cliente HTTP (fetch injetável)
-│           ├── cpf.js          # máscara e validação de CPF
-│           ├── validador.js    # validação dos campos no navegador
-│           ├── ui.js           # fachada da apresentação
-│           ├── ui/
-│           │   ├── formulario.js  # campos, erros e eventos
-│           │   ├── tabela.js      # listagem, carregamento e ações
-│           │   └── mensagens.js   # feedback ao usuário
-│           └── app.js          # orquestração dos eventos
-└── scripts/smoke-test.sh       # teste de fumaça do CRUD com curl
+┌──────────────────────────┐       HTTP + JSON        ┌───────────────────────────────┐
+│  Navegador               │   fetch() + CORS         │  API em PHP                   │
+│  http://127.0.0.1:8080   │ ───────────────────────► │  http://127.0.0.1:8081        │
+│  HTML + CSS + JS (ESM)   │ ◄─────────────────────── │  Router → Controller →        │
+└──────────────────────────┘                          │  Service → Repository → PDO   │
+                                                      └───────────────────────────────┘
 ```
 
-**Por que essa divisão?** Cada arquivo tem uma responsabilidade (SRP):
+O site não executa PHP e a API não devolve HTML. O único contrato entre os dois é o JSON da seção 4.
 
-- `Domain/Pessoa` não conhece HTTP nem SQL; `PessoaValidator` devolve um `ValidationResult` (dados + erros);
-- `Controller` só converte HTTP em chamadas de serviço;
-- `Service` aplica regras (validação, CPF único) e depende de `PessoaRepository` e `PessoaValidatorInterface`;
-- `Repository` é uma interface; `PdoPessoaRepository` é a implementação SQLite.
-  Trocar banco = criar outra implementação e mudar uma linha do `Bootstrap`.
-- `Http/ErrorHandler` é o único lugar que transforma exceções em JSON de erro;
-- `Http/PessoaPresenter` é o único lugar que define o formato de saída de uma pessoa.
+### API (`backend/`)
+
+```
+backend/
+├── public/index.php        único ponto de entrada da web
+├── bin/                    init-db.php (cria as tabelas) e semear.php (dados de demonstração)
+├── database/schema.sql
+├── src/
+│   ├── Bootstrap.php       monta as dependências para um pedido HTTP
+│   ├── Routes.php          tabela de rotas
+│   ├── Servicos.php        constrói os serviços a partir das interfaces de repositório
+│   ├── Http/               Router, Request, Response, Cors, ErrorHandler e os Presenters
+│   ├── Controller/         Pessoa, Plano, Adesao, Cobranca, Balanco
+│   ├── Service/            PessoaService, PlanoService, AdesaoService, QuadroService,
+│   │                       CobrancaService, BalancoService
+│   ├── Repository/         uma interface e uma implementação PDO por tabela
+│   ├── Domain/             Pessoa, Cpf, Plano, Adesao, Mensalidade, Competencia,
+│   │                       SituacaoDoSocio, Ficha e os validadores
+│   ├── Tempo/              Calendario: de onde os serviços tiram o "hoje"
+│   ├── Exception/          NotFound, Validation, RegraViolada, Http
+│   └── Amostra/            dados de demonstração e o semeador
+└── tests/                  ver a seção 6
+```
+
+As camadas são as do livro, e cada uma só conversa com a de baixo:
+
+- **Router** casa verbo e caminho (`/pessoas/{id:int}`) e chama o controller.
+- **Controller** traduz HTTP para chamada de serviço e o resultado para JSON. Não tem regra.
+- **Service** tem as regras. Não conhece HTTP: recebe arrays e devolve objetos de domínio; quando
+  algo não pode, lança exceção de domínio.
+- **Repository** é o único lugar com SQL. Cada um tem uma interface, a implementação PDO e um
+  dublê em memória nos testes.
+
+O `ErrorHandler` é o único tradutor de exceção para status HTTP.
+
+### Site (`frontend/`)
+
+```
+frontend/
+├── public/
+│   ├── index.html          só a moldura da página
+│   ├── estilo/             tema.css (cores e peças), mesa.css (layout), secoes.css
+│   └── app/
+│       ├── principal.js    arranque: busca os dados e entrega para as seções
+│       ├── base/           servidor.js (cliente da API), dom.js (fábrica de elementos),
+│       │                   endereco.js (?aba, ?pessoa, ?mes), campos.js, avisos.js
+│       ├── formato/        cpf.js, dinheiro.js, datas.js
+│       ├── regras/         pessoa.js, adesao.js, plano.js, situacao.js, cobranca.js, balanco.js
+│       └── secoes/         quadro.js, pasta.js, ficha.js, cobranca.js, planos.js, balanco.js
+├── servidor-local.php      serve o site sem Docker, com Cache-Control: no-cache
+└── tests/                  ver a seção 6
+```
+
+- `formato/` e `regras/` são funções puras: recebem dados e devolvem dados.
+- `secoes/` desenha a tela. As seções não se conhecem; tudo passa pelo `principal.js`.
+- **Toda a tela é montada com `createElement` e `textContent`**, pela função `el()` de
+  `base/dom.js`. Nada que vem da API ou do teclado é lido como marcação. Um teste lê todos os
+  arquivos do site e falha se algum tentar transformar texto em HTML.
 
 ---
 
-## 4. API
+## 4. A API
 
-Base: `http://localhost:8081`
+Corpo e resposta em JSON. Dinheiro sempre em **centavos inteiros**; datas como texto `AAAA-MM-DD`
+e mês como `AAAA-MM`.
 
-O mesmo contrato que o livro documenta no capítulo 3 e implementa no capítulo 10. Lá os caminhos
-ganham o prefixo `/api` porque o mesmo processo também serve o site em HTML; aqui a API é o sistema
-inteiro, então as rotas ficam na raiz.
+| Método | Rota | O que faz |
+| --- | --- | --- |
+| `GET` | `/health` | diz se a API está no ar (não abre o banco) |
+| `GET` | `/pessoas` | lista as fichas, em ordem de nome |
+| `POST` | `/pessoas` | cadastra uma pessoa |
+| `GET` | `/pessoas/{id}` | a ficha de uma pessoa |
+| `PUT` | `/pessoas/{id}` | altera os dados pessoais |
+| `DELETE` | `/pessoas/{id}` | exclui (409 se houver mensalidade lançada) |
+| `PUT` | `/pessoas/{id}/adesao` | adere a um plano, ou troca plano, vencimento e e-mail |
+| `POST` | `/pessoas/{id}/adesao/desligamento` | desliga o sócio |
+| `DELETE` | `/pessoas/{id}/adesao/desligamento` | readmite o sócio |
+| `GET` | `/pessoas/{id}/mensalidades` | mensalidades da pessoa, da mais nova para a mais antiga |
+| `GET` | `/planos` | catálogo, com quantos sócios ativos há em cada plano |
+| `POST` | `/planos` | cria um plano |
+| `PUT` | `/planos/{id}` | altera nome e valor |
+| `DELETE` | `/planos/{id}` | exclui (409 se estiver em uso) |
+| `GET` | `/mensalidades?competencia=AAAA-MM` | mensalidades do mês (sem o parâmetro, o mês atual) |
+| `POST` | `/mensalidades/lancamento` | lança o mês para os sócios ativos |
+| `PUT` | `/mensalidades/{id}/pagamento` | dá baixa |
+| `DELETE` | `/mensalidades/{id}/pagamento` | estorna a baixa |
+| `DELETE` | `/mensalidades/{id}` | cancela o lançamento (409 se estiver paga) |
+| `GET` | `/balanco?mes=AAAA-MM` | o resumo (sem o parâmetro, o mês atual) |
 
-| Método   | Rota            | Descrição            | Sucesso |
-| -------- | --------------- | -------------------- | ------- |
-| `GET`    | `/health`       | Verificação de saúde | `200`   |
-| `GET`    | `/pessoas`      | Lista pessoas        | `200`   |
-| `GET`    | `/pessoas/{id}` | Busca uma pessoa     | `200`   |
-| `POST`   | `/pessoas`      | Cadastra pessoa      | `201`   |
-| `PUT`    | `/pessoas/{id}` | Atualiza pessoa      | `200`   |
-| `DELETE` | `/pessoas/{id}` | Remove pessoa        | `204`   |
+### Corpos de entrada
 
-### Corpo de entrada (POST/PUT)
+```jsonc
+// POST /pessoas e PUT /pessoas/{id}
+{ "nome": "Maria da Silva", "cpf": "111.444.777-35", "rg": "MG-12.345.678", "nome_genitora": "Ana da Silva" }
 
-```json
+// PUT /pessoas/{id}/adesao   ("desde" e "email" são opcionais; "desde" só vale na primeira vez)
+{ "plano_id": 1, "dia_vencimento": 10, "desde": "2026-03-15", "email": "maria@exemplo.com" }
+
+// POST /planos e PUT /planos/{id}
+{ "nome": "Individual", "valor_centavos": 4500 }
+
+// POST /mensalidades/lancamento
+{ "competencia": "2026-12" }
+
+// PUT /mensalidades/{id}/pagamento   (formas: pix, dinheiro, cartao, boleto; "paga_em" é opcional)
+{ "forma": "pix", "paga_em": "2026-12-05" }
+```
+
+### Respostas
+
+Tudo vem dentro de `data`; listas trazem também `meta.total`.
+
+```jsonc
+// Ficha: o que /pessoas e as rotas de adesão devolvem
 {
+  "id": 7,
   "nome": "Maria da Silva",
-  "cpf": "529.982.247-25",
-  "rg": "12.345.678-9",
-  "nome_genitora": "Ana da Silva"
+  "cpf": "11144477735",
+  "rg": "MG-12.345.678",
+  "nome_genitora": "Ana da Silva",
+  "adesao": {                       // null para quem não é sócio
+    "matricula": 3, "plano_id": 1, "plano_nome": "Individual", "valor_centavos": 4500,
+    "desde": "2026-03-15", "dia_vencimento": 10, "email": "maria@exemplo.com", "desligada_em": null
+  },
+  "situacao": { "codigo": "atrasado", "parcelas_vencidas": 2, "devido_centavos": 9000 }
+}
+
+// Mensalidade
+{
+  "id": 31, "competencia": "2026-12", "vencimento": "2026-12-10", "valor_centavos": 4500,
+  "paga_em": null, "forma": null, "estado": "a_vencer",      // paga | vencida | a_vencer
+  "matricula": 3, "pessoa_id": 7, "pessoa_nome": "Maria da Silva"
+}
+
+// POST /mensalidades/lancamento
+{ "competencia": "2026-12", "criadas": 12, "existentes": 2 }
+
+// GET /balanco
+{
+  "mes": "2026-12", "hoje": "2026-12-10",
+  "socios": { "em_dia": 9, "atrasado": 4, "desligado": 1, "sem_adesao": 2 },
+  "do_mes": { "lancadas": 14, "pagas": 4, "previsto_centavos": 63000, "recebido_centavos": 18000,
+              "a_vencer_centavos": 37500, "vencido_centavos": 7500 },
+  "divida_centavos": 31000,
+  "meses": [ { "competencia": "2026-07", "previsto_centavos": 51000, "recebido_centavos": 51000 } ],
+  "planos": [ { "id": 1, "nome": "Individual", "valor_centavos": 4500, "socios": 4 } ],
+  "devedores": [ { "pessoa_id": 7, "nome": "Maria da Silva", "parcelas": 2, "devido_centavos": 9000 } ]
 }
 ```
 
-O CPF pode ser enviado com ou sem máscara: a API guarda apenas os 11 dígitos.
-
-### Resposta de sucesso
+### Erros
 
 ```json
-{
-  "data": {
-    "id": 1,
-    "nome": "Maria da Silva",
-    "cpf": "52998224725",
-    "rg": "12.345.678-9",
-    "nome_genitora": "Ana da Silva"
-  }
-}
+{ "error": { "code": "validation_error", "message": "Existem campos inválidos na requisição.",
+             "fields": { "cpf": "O CPF informado é inválido." } } }
 ```
 
-A listagem inclui `meta.total`. O `POST` devolve também o cabeçalho `Location: /pessoas/{id}`.
+| Status | Quando | `code` |
+| --- | --- | --- |
+| `400` | corpo que não é JSON | `invalid_json` |
+| `404` | rota que não existe; registro que não existe | `route_not_found`; `not_found` |
+| `405` | verbo não aceito na rota (vem com o cabeçalho `Allow`) | `method_not_allowed` |
+| `409` | **regra violada**: o pedido está bem formado, mas agora não pode | o código da regra, abaixo |
+| `415` | corpo sem `Content-Type: application/json` | `unsupported_media_type` |
+| `422` | campo inválido; `fields` diz qual e por quê | `validation_error` |
+| `500` | erro inesperado (o detalhe vai para o log, não para a resposta) | `internal_error` |
 
-### Resposta de erro
+A diferença entre `422` e `409` é de propósito: `422` é "corrija o que você mandou"; `409` é "o que
+você mandou está certo, mas o estado atual não permite".
 
-```json
-{
-  "error": {
-    "code": "validation_error",
-    "message": "Existem campos inválidos na requisição.",
-    "fields": {
-      "cpf": "O CPF informado é inválido."
-    }
-  }
-}
-```
+| `code` do 409 | Regra |
+| --- | --- |
+| `plano_em_uso` | plano com sócio (mesmo desligado) não pode ser excluído |
+| `pessoa_com_mensalidades` | pessoa com mensalidade lançada não pode ser excluída |
+| `adesao_ja_desligada` | não se desliga quem já está desligado |
+| `adesao_ativa` | não se readmite quem não está desligado |
+| `mensalidade_ja_paga` | não se dá baixa duas vezes |
+| `mensalidade_nao_paga` | não há baixa para estornar |
+| `mensalidade_paga` | mensalidade paga não pode ser cancelada (estorne antes) |
 
-Os códigos são `validation_error`, `not_found`, `route_not_found`, `method_not_allowed`,
-`invalid_json`, `unsupported_media_type`, `cpf_conflict` e `internal_error` — os mesmos do livro.
+### Regras de validação (422)
 
-| Status | Quando acontece                                       |
-| ------ | ----------------------------------------------------- |
-| `400`  | JSON malformado                                       |
-| `404`  | Rota ou pessoa inexistente                            |
-| `405`  | Método não permitido na rota (responde `Allow`)       |
-| `409`  | CPF recusado pela restrição `UNIQUE` (corrida)        |
-| `415`  | Corpo enviado sem `Content-Type: application/json`    |
-| `422`  | Validação de campos (inclusive CPF duplicado)         |
-| `500`  | Erro inesperado (detalhes apenas no log do container) |
+| Campo | Regra |
+| --- | --- |
+| `nome`, `nome_genitora` | obrigatório, 3 a 120 caracteres, só letras, espaço, `'`, `.` e `-` |
+| `cpf` | obrigatório, 11 dígitos (com ou sem máscara), dígitos verificadores corretos, único |
+| `rg` | obrigatório, 4 a 20 caracteres, letras, dígitos, `.`, `/`, `-` e espaço |
+| plano: `nome` | obrigatório, 2 a 60 caracteres, único (sem diferenciar maiúsculas) |
+| plano: `valor_centavos` | inteiro, de 100 a 1.000.000 (R$ 1,00 a R$ 10.000,00) |
+| adesão: `plano_id` | um plano que exista |
+| adesão: `dia_vencimento` | inteiro de 1 a 28, para existir em todo mês |
+| adesão: `desde` | `AAAA-MM-DD`, não pode ser futura; sem ela, vale hoje |
+| adesão: `email` | opcional; se vier, precisa ser um e-mail, com até 120 caracteres |
+| lançamento: `competencia` | `AAAA-MM`, no máximo o mês que vem |
+| baixa: `forma` | `pix`, `dinheiro`, `cartao` ou `boleto` |
+| baixa: `paga_em` | `AAAA-MM-DD`, não pode ser futura; sem ela, vale hoje |
 
 ### Exemplos com curl
 
+No Git Bash do Windows, use `127.0.0.1` e corpos sem acento.
+
 ```bash
-curl http://localhost:8081/pessoas
+curl -s http://127.0.0.1:8081/pessoas
 
-curl -X POST http://localhost:8081/pessoas \
-  -H 'Content-Type: application/json' \
-  -d '{"nome":"Maria da Silva","cpf":"529.982.247-25","rg":"12.345.678-9","nome_genitora":"Ana da Silva"}'
+curl -s -X POST http://127.0.0.1:8081/planos \
+  -H 'Content-Type: application/json' -d '{"nome":"Jovem","valor_centavos":2500}'
 
-curl -X PUT http://localhost:8081/pessoas/1 \
-  -H 'Content-Type: application/json' \
-  -d '{"nome":"Maria Santos","cpf":"529.982.247-25","rg":"12.345.678-9","nome_genitora":"Ana da Silva"}'
+curl -s -X PUT http://127.0.0.1:8081/pessoas/1/adesao \
+  -H 'Content-Type: application/json' -d '{"plano_id":1,"dia_vencimento":10}'
 
-curl -X DELETE http://localhost:8081/pessoas/1
+curl -s -X POST http://127.0.0.1:8081/mensalidades/lancamento \
+  -H 'Content-Type: application/json' -d '{"competencia":"2026-12"}'
+
+curl -s -X PUT http://127.0.0.1:8081/mensalidades/1/pagamento \
+  -H 'Content-Type: application/json' -d '{"forma":"pix"}'
+
+curl -s "http://127.0.0.1:8081/balanco?mes=2026-12"
 ```
 
 ---
 
-## 5. Regras de validação
+## 5. Banco de dados
 
-| Campo           | Regra                                                                |
-| --------------- | -------------------------------------------------------------------- |
-| `nome`          | Obrigatório, 3–120 caracteres, letras/espaços/apóstrofo/ponto/hífen  |
-| `cpf`           | Obrigatório, 11 dígitos, dígitos verificadores válidos e **único**    |
-| `rg`            | Obrigatório, 4–20 caracteres (letras, números, `.`, `/`, `-`, espaço) |
-| `nome_genitora` | Mesmas regras do `nome`                                              |
+SQLite, em um arquivo. O esquema está em [`backend/database/schema.sql`](backend/database/schema.sql)
+e é aplicado na subida; rodar de novo não apaga nada.
 
-A validação existe **nos dois lados**, de propósito:
+| Tabela | Guarda | Detalhes |
+| --- | --- | --- |
+| `pessoas` | o cadastro do livro | `cpf` único |
+| `planos` | o catálogo | `nome` único sem diferenciar maiúsculas; `valor_centavos` inteiro |
+| `adesoes` | o vínculo de sócio | uma por pessoa; o `id` é a **matrícula** e nunca é reaproveitado |
+| `mensalidades` | a cobrança de um mês | única por adesão e competência: é isso que impede lançar em dobro |
 
-- no navegador (`js/validador.js`) para dar retorno rápido ao usuário;
-- na API (`Domain/PessoaValidator.php`), que é a **fonte da verdade**.
+A situação do sócio **não** está em tabela nenhuma. Ela é calculada a cada consulta a partir das
+mensalidades em aberto: um campo gravado estaria errado no dia seguinte ao vencimento.
 
-Nunca confie apenas na validação do frontend: qualquer pessoa pode chamar a API diretamente.
-
-### CORS
-
-Como o frontend (`:8080`) e a API (`:8081`) são origens diferentes, o navegador bloqueia as chamadas
-`fetch` sem autorização. A classe `Http/Cors.php` responde com:
-
-- `Access-Control-Allow-Origin` apenas para as origens listadas em `CORS_ALLOWED_ORIGINS`
-  (padrão: `http://localhost:8080` e `http://127.0.0.1:8080`);
-- `Vary: Origin` em todas as respostas, inclusive quando a origem é negada;
-- resposta `204` para o *preflight* `OPTIONS`.
-
-A classe `Http/Cors.php` não chama `header()`: devolve um mapa de cabeçalhos que o
-`Bootstrap` anexa à `Response` (`withHeaders`). Assim a decisão fica testável,
-separada do efeito de escrita na saída.
-
-Para permitir outra origem, altere a variável no `docker-compose.yml` e recrie o backend:
-
-```yaml
-environment:
-  CORS_ALLOWED_ORIGINS: "http://localhost:8080,http://localhost:3000"
-```
-
-O CORS é uma regra **do navegador**. `curl` e Postman ignoram esse bloqueio.
+O valor e o vencimento são copiados para a mensalidade no lançamento. Mudar o preço do plano
+depois não altera o que já foi cobrado.
 
 ---
 
-## 6. Banco de dados
+## 6. Testes
 
-SQLite foi escolhido para manter o projeto simples: não há terceiro container, senha ou usuário,
-e o arquivo fica no volume Docker `backend-data` (`/var/lib/crud-pessoas/pessoas.sqlite`).
-O acesso é feito exclusivamente com **PDO e prepared statements** (proteção contra SQL injection).
+Três suítes, todas no mini-runner do próprio projeto (sem PHPUnit, sem Jest). Cada grupo diz
+quantos casos rodou e o processo sai com código diferente de zero se algo falhar.
 
-Tabela:
+| Suíte | O que cobre | Com Docker | Sem Docker |
+| --- | --- | --- | --- |
+| **Unidade** | domínio, validadores, serviços com dublês em memória e o contrato de cada repositório contra o dublê **e** contra o SQLite | `docker compose --profile testes run --rm unidade` | `php backend/tests/unidade.php` |
+| **HTTP** | a API de verdade, pedido a pedido: status, corpo, cabeçalhos, CORS | `docker compose --profile testes run --rm testes` | `php backend/tests/rodar.php` |
+| **Site** | formatos, regras, endereço, cliente da API e a montagem das telas sobre um documento falso | `docker compose --profile testes run --rm frontend-testes` | `node tests/rodar.js` (em `frontend/`) |
 
-```sql
-CREATE TABLE pessoas (
-    id            INTEGER PRIMARY KEY AUTOINCREMENT,
-    nome          TEXT NOT NULL,
-    cpf           TEXT NOT NULL UNIQUE,
-    rg            TEXT NOT NULL,
-    nome_genitora TEXT NOT NULL,
-    criado_em     TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now')),
-    atualizado_em TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now'))
-);
-```
+A suíte HTTP precisa do sistema no ar (com Docker, o serviço `backend`; sem Docker, a API em
+`127.0.0.1:8081`, ou outra em `APP_URL`). Ela cria e remove os próprios registros.
 
-Quer usar MySQL/MariaDB? Basta:
+A suíte do site não precisa de Node instalado: o Docker roda com a imagem `node:22-alpine`, sem
+`npm install`.
 
-1. adicionar um serviço `mysql`/`mariadb` no `docker-compose.yml`;
-2. criar uma `MysqlPessoaRepository` implementando `Repository/PessoaRepository`;
-3. trocar a instância no método `pessoaService()` de `src/Bootstrap.php`.
+Na última rodada: **unidade** 31 grupos e 404 casos; **HTTP** 28 testes e 131 casos; **site** 20
+grupos e 340 casos.
 
-Nenhuma regra de negócio precisa mudar — é o benefício de depender da interface (DIP).
+O que vale observar nos testes:
 
----
+- **Um contrato, duas implementações.** `backend/tests/contratos/` tem uma função por repositório,
+  executada contra o dublê em memória e contra o PDO. Se os dois divergirem, o teste acusa.
+- **"Hoje" é injetado.** Os serviços recebem um `Calendario`; os testes usam um calendário fixo.
+  Sem isso, "atrasado" dependeria do dia em que o teste roda.
+- **Tela testada sem navegador.** `frontend/tests/documentoFalso.js` é um `document` de mentira que
+  só tem `createElement`, `append` e `textContent`. As seções são montadas nele e conferidas.
 
-## 7. Testando
+### Teste de fumaça
 
-### 7.1 Suítes automatizadas (sem PHPUnit)
-
-```bash
-docker compose --profile testes run --rm unidade           # 109 casos, sem rede e sem banco em arquivo
-docker compose --profile testes run --rm testes            # 54 casos, contra o container no ar
-docker compose --profile testes run --rm frontend-testes   # 56 casos do navegador, sem instalar nada
-```
-
-Ou direto na máquina, se houver `php` e `node`:
-
-```bash
-php backend/tests/unidade.php                      # unidade + contrato
-APP_URL=http://localhost:8081 php backend/tests/rodar.php
-cd frontend && node tests/rodar.js                 # ou: bun tests/rodar.js
-```
-
-| Grupo | Casos | O que prova |
-| ----- | ----: | ----------- |
-| `cpf` | 11 | máscara, dígitos verificadores, sequências repetidas, entradas inválidas |
-| `validação` | 18 | aceita e normaliza; uma mensagem por campo, com o texto exato |
-| `resultado` | 5 | `ValidationResult` é imutável e preserva o primeiro erro do campo |
-| `rotas` | 7 | `{id:int}` só casa com número, tipo desconhecido falha cedo, fábrica adia o controller |
-| `serviço` | 19 | CPF único, 404 antes de validar, atualizar sem trocar o próprio CPF |
-| `erros` | 15 | 422/405/404/400/409/500, `fields`, `Allow`, `UNIQUE` de CPF e 23000 que não é CPF |
-| `contrato` | 17 × 2 | as **mesmas** promessas passam no `PdoPessoaRepository` e no dublê em memória |
-
-A suíte HTTP (`rodar.php`) cobre 16 testes: health, listagem, criação (201 + `Location`),
-422 por campo, CPF repetido, busca, atualização, exclusão (204 e 404 depois), rota inexistente,
-405 com `Allow`, JSON quebrado, `Content-Type` que não é JSON (415), `Content-Type` com caixa
-diferente (`Application/JSON` é aceito), id não numérico (404 da rota, sem tocar no banco),
-CORS (preflight, origem permitida e origem estranha) e `Content-Type`/`nosniff`. Cada teste cria
-a própria pessoa com um CPF válido e inédito e apaga no fim, então a suíte pode rodar num banco com dados.
-
-O contrato é o motivo de existir o dublê: as duas implementações passam pelos mesmos 17 casos,
-o que transforma "respeita a interface" em algo verificado, e não apenas afirmado.
-
-A suíte do frontend importa os módulos ES reais (`cpf.js`, `validador.js`, `api.js`,
-`ui/formulario.js`) no Node, sem DOM e sem rede: `fetch` é injetado e a máscara recebe um objeto
-com `value`/`selectionStart`. Cobre CPF, validação campo a campo, o cliente HTTP (erro da API,
-2xx sem JSON, 204, queda de rede) e a máscara preservando o cursor. A orquestração de `app.js`
-e o DOM não são exercitados automaticamente — ficam no checklist manual abaixo.
-
-### 7.2 Teste de fumaça
-
-Com a stack no ar:
+Com o sistema no ar, percorre o caminho principal pela API e limpa o que criou:
+plano → pessoa → adesão → lançamento → baixa → balanço.
 
 ```bash
 ./scripts/smoke-test.sh
 ```
 
-O script verifica: health check, frontend, preflight CORS, cadastro, CPF duplicado, CPF inválido,
-listagem, busca, atualização, `404` ao atualizar/excluir id inexistente, `405` com `Allow`,
-exclusão, `404` após exclusão e rota inexistente.
-
-### 7.3 Checklist manual
-
-1. cadastrar uma pessoa válida → aparece na tabela;
-2. tentar CPF repetido → mensagem no campo CPF;
-3. editar → formulário entra em modo edição e salva com `PUT`;
-4. excluir → confirmação e remoção da tabela;
-5. recarregar a página → dados continuam lá (persistidos no volume);
-6. clicar duas vezes em "Cadastrar" → botão desabilita e só um `POST` sai na aba Network;
-7. corrigir um dígito no meio do CPF → o cursor fica onde estava, não pula para o fim.
+Ele lança o mês atual; se algum sócio ativo ainda não tiver a mensalidade do mês, ela é criada
+junto (é o que o lançamento faz).
 
 ---
 
-## 8. Decisões didáticas
+## 7. Roteiro manual de verificação
 
-- **Autoload próprio** em vez de Composer: mostra o que o `spl_autoload_register` faz.
-- **`public/index.php` como único ponto de entrada**: `src/` e `database/` não são acessíveis pela web
-  (teste: `http://localhost:8081/src/Domain/Pessoa.php` devolve `404`).
-- **ES Modules nativos** (`<script type="module">`): separação de arquivos sem bundler.
-- **`textContent` em vez de `innerHTML`** ao montar a tabela: evita XSS.
-- **Camadas explícitas** (Controller → Service → Repository): cada uma pode ser lida isoladamente.
-- **Erros padronizados em JSON** com erros por campo, permitindo que o frontend destaque o input certo.
-- **Sem container de injeção**: o `Bootstrap` monta o grafo de dependências à mão
-  (~15 linhas) — mais fácil de ler do que uma biblioteca de DI em um projeto deste tamanho.
-- **Rota com tipo** (`/pessoas/{id:int}`): `GET /pessoas/abc` responde `404` no roteador, sem abrir
-  conexão nem consultar o banco. Tipo desconhecido (`{id:uuid}`) falha na inicialização, não em produção.
-- **`Content-Type` sem caixa**: `Request::exigirJson()` usa `stripos`, então `Application/JSON`
-  com `charset` funciona como o RFC 9110 manda (o valor do cabeçalho é *case-insensitive*).
-- **CPF duplicado convive com os outros erros**: se o `cpf` é válido mas já existe, o `422` traz
-  `fields.cpf` junto com os demais campos inválidos — o usuário corrige tudo de uma vez.
-- **`23000` interpretado com cuidado**: `ErrorHandler` só culpa o CPF quando a mensagem do driver
-  cita `cpf` **e** `unique`/`duplicate`; qualquer outra violação de integridade vira
-  `409 integrity_conflict`, então um `NOT NULL` nunca aparece como "CPF já cadastrado".
-- **Exceções de domínio sem HTTP**: `NotFoundException`/`ValidationException` estendem
-  `RuntimeException`; só `HttpException` carrega status. O `ErrorHandler` é o único tradutor.
-- **PDO preguiçoso**: `Bootstrap` passa uma fábrica de controller para o `Router`, então `/health`
-  e rotas inexistentes respondem sem tocar no banco (rota errada não derruba a API se o banco cair).
-- **No navegador**: trava de envio (clique duplo dispara um `POST` só), `2xx` sem JSON vira
-  `ApiError` em vez de `null`, e a máscara de CPF preserva o cursor ao editar no meio do número.
+Com o sistema no ar e os dados de demonstração, em <http://127.0.0.1:8080>:
 
-### Aderência ao SOLID
+**Quadro**
 
-| Princípio | Onde aparece                                              |
-| --------- | --------------------------------------------------------- |
-| **SRP**   | `Controller` (HTTP ↔ serviço), `Service` (regras), `Repository` (SQL), `Http/ErrorHandler` (exceções → JSON), `Http/PessoaPresenter` (entidade → contrato), `Routes` (tabela de rotas); no frontend, `ui/formulario.js`, `ui/tabela.js` e `ui/mensagens.js` |
-| **OCP**   | `Router::map()` aceita qualquer verbo (novo verbo não exige editar o roteador); hierarquia de `Exception` extensível; `PessoaRepository` aceita novas implementações |
-| **LSP**   | `PessoaRepository` tem duas implementações — `PdoPessoaRepository` e o dublê `PessoaRepositoryEmMemoria` — que passam no mesmo `tests/contrato.php` (17 casos cada, incluindo ordenação e CPF único); `MethodNotAllowedException` só acrescenta dados ao contrato de `HttpException` |
-| **ISP**   | `PessoaValidatorInterface` expõe só `validar()`; `PessoaRepository` expõe só as operações usadas pelo serviço — o dublê de teste implementa a interface inteira em ~80 linhas, sem stub vazio |
-| **DIP**   | `Service` depende de `PessoaValidatorInterface` + `PessoaRepository`; `Cors` apenas **devolve** cabeçalhos (quem escreve é o `ResponseEmitter`); no frontend, `criarPessoasApi({ baseUrl, fetchImpl })` permite injetar o `fetch` |
+1. A página abre com o quadro à esquerda (16 pessoas) e a pasta à direita, na aba Ficha.
+2. Clique em **Atrasados**: ficam só os cartões com carimbo "Atrasado", cada um dizendo quanto deve.
+3. Volte para **Todos** e busque `icaro`: aparece "Ícaro Fontes Barreto" (a busca ignora acento).
+4. Busque um pedaço de CPF e depois um número de matrícula: ambos encontram a pessoa.
 
-O `Bootstrap` é o **composition root**: único lugar que instancia implementações concretas.
-`Config` é um adaptador de variáveis de ambiente usado apenas por ele e pelo script
-`bin/init-db.php` — por isso é estático e não recebe interface.
+**Ficha**
 
-Uma divergência conhecida em relação ao livro: o `ErrorHandler` monta o payload por `instanceof`
-(`ValidationException` acrescenta `fields`, `MethodNotAllowedException` acrescenta `Allow`), então
-um **novo** formato de erro exige editar o handler. No livro (cap. 10), `ErroHttp` já carrega
-`campos` na classe base e `traduzir()` pergunta uma única vez. O comportamento atual está fixado
-em `backend/tests/grupos/erros.php` — se o handler mudar, o teste avisa.
+5. Clique em um cartão atrasado. A ficha abre ao lado, o endereço ganha `?pessoa=…` e o cartão
+   fica marcado. Recarregue a página: a mesma ficha continua aberta.
+6. Em **Mensalidades**, numa parcela vencida, escolha a forma e clique **Dar baixa**. A parcela vira
+   "Paga"; quando não sobra parcela vencida, o carimbo muda para "Em dia" e o contador de
+   "Atrasados" no quadro diminui.
+7. Clique **Estornar** e confirme no segundo clique: a parcela volta a ficar vencida.
+8. Clique **+ Nova pessoa** e envie em branco: cada campo mostra o seu erro. Preencha com um CPF
+   que já existe: o erro "Já existe uma pessoa cadastrada com este CPF" vem da API e aparece no
+   campo. Com um CPF novo e válido, a pessoa entra no quadro como "Sem adesão".
+9. Na ficha dela, escolha plano e dia de vencimento e clique **Registrar adesão**: aparece o número
+   de matrícula e o carimbo "Em dia".
+10. **Desligar sócio** (dois cliques) muda o carimbo para "Desligado"; **Readmitir sócio** desfaz.
+
+**Cobrança**
+
+11. Na aba **Cobrança**, clique **Lançar mensalidades**: o aviso diz quantas foram criadas (a da
+    pessoa nova). Clique de novo: "Nada a lançar", sem duplicar.
+12. Dê baixa em uma linha: os totais **Recebido** e **Em aberto** mudam na hora.
+13. Use as setas para ir ao mês seguinte e voltar; o endereço ganha `?mes=…` e o botão voltar do
+    navegador desfaz. Dois meses à frente, o lançamento é recusado ("até o mês que vem").
+
+**Planos**
+
+14. Na aba **Planos**, crie um plano com valor `19,90`. Com valor `abc`, o campo acusa o erro.
+15. Tente **Excluir** um plano com sócios: a API recusa (409) e o aviso explica. O plano novo, sem
+    sócios, pode ser excluído.
+
+**Balanço**
+
+16. Na aba **Balanço**, confira que "Recebido" bate com as baixas feitas e que as "Maiores
+    pendências" levam à ficha de cada devedor.
+
+**Histórico protegido**
+
+17. Tente **Excluir pessoa** em alguém com mensalidade lançada: a API recusa (409). Cancele as
+    mensalidades dela (estornando as pagas) e tente de novo: a exclusão passa e leva a adesão junto.
+
+**Teclado e tela estreita**
+
+18. Percorra a tela com Tab: tudo que é clicável recebe foco visível.
+19. Estreite a janela (menos de 900 px): o quadro vai para cima e a pasta para baixo, sem rolagem
+    lateral.
 
 ---
 
-## 9. Limitações (importante)
+## 8. Decisões de projeto
 
-- Projeto **didático**: não há autenticação, autorização, HTTPS, rate limit nem paginação.
-- CPF/RG são dados pessoais; use apenas dados fictícios (LGPD).
-- `display_errors` está desligado no container; detalhes vão para `docker compose logs backend`.
-- Não use em produção sem adicionar autenticação, HTTPS, backups e *hardening* do Apache/PHP.
+| Assunto | Decisão | Motivo |
+| --- | --- | --- |
+| Dinheiro | inteiro em centavos, na API e no banco | evita erro de arredondamento de ponto flutuante |
+| Datas | texto `AAAA-MM-DD`; competência `AAAA-MM` | ordena como texto e o SQLite não tem tipo de data |
+| "Hoje" | interface `Calendario`, injetada nos serviços (fuso de São Paulo) | atraso depende do dia; o teste precisa fixar a data |
+| Matrícula | o próprio `id` da adesão | número nunca é reaproveitado |
+| Situação | calculada no domínio a partir das mensalidades | um campo gravado ficaria errado no dia seguinte |
+| Regra violada | exceção própria, traduzida para **409** com código | 422 é campo inválido; 409 é "agora não pode" |
+| Balanço | calculado no serviço, com objetos de domínio | testável com os dublês, sem SQL de relatório |
+| Demonstração | o semeador usa os serviços, não SQL | os dados de exemplo passam pelas mesmas regras |
+| Endereço da API | mesmo host da página, porta 8081 | página em `127.0.0.1` chamando `localhost` trava no Windows |
+| Cache | site servido com `Cache-Control: no-cache` | o navegador segurava JavaScript antigo depois do rebuild |
+| Navegação | `?aba=`, `?pessoa=` e `?mes=` com a History API | voltar funciona e o endereço pode ser guardado |
+| Confirmação | botão de dois cliques em vez de `confirm()` | a pergunta aparece no próprio botão, sem janela do navegador |
+
+Onde os princípios do livro aparecem:
+
+| Princípio | No código |
+| --- | --- |
+| **SRP** | controller traduz HTTP, serviço decide, repositório fala SQL, presenter monta o JSON; no site, `formato/` formata, `regras/` confere e `secoes/` desenha |
+| **OCP** | uma regra nova é uma `RegraVioladaException` com outro código: o `ErrorHandler` e o site não mudam; uma aba nova é um arquivo em `secoes/` e o registro dela em `principal.js` e `base/endereco.js` |
+| **LSP** | cada repositório tem a implementação PDO e o dublê em memória, e os dois passam pelo mesmo contrato |
+| **ISP** | as interfaces de repositório têm só o que os serviços usam; `Calendario` tem um método |
+| **DIP** | serviços dependem de interfaces (repositórios, `Calendario`); no site, `criarCliente({ base, buscar })` recebe o `fetch` e as seções recebem o cliente |
+
+O planejamento do trabalho, etapa por etapa, está em [`docs/planejamento/`](docs/planejamento/).
+
+---
+
+## 9. Limitações
+
+- Trabalho **didático**: não tem login, HTTPS, paginação nem controle de acesso.
+- Não envia e-mail nem gera boleto ou PIX: a baixa é registrada à mão.
+- Sem juros nem multa: a dívida é a soma das mensalidades vencidas.
+- Uma adesão por pessoa.
+- CPF e RG são dados pessoais: use só dados fictícios.
 
 ---
 
 ## 10. Solução de problemas
 
-| Sintoma                                 | Causa provável / solução                                     |
-| --------------------------------------- | ------------------------------------------------------------ |
-| `Não foi possível conectar ao servidor` | backend parado ou porta 8081 ocupada (`docker compose ps`)   |
-| Erro de CORS no console                 | origem fora de `CORS_ALLOWED_ORIGINS`                        |
-| Porta 8080/8081 em uso                  | altere o mapeamento no `docker-compose.yml` e `js/config.js` |
-| Alterações não aparecem                 | rebuild: `docker compose up --build`                         |
-| Quero começar com banco vazio           | `docker compose down -v && docker compose up --build`        |
+| Sintoma | Causa provável e o que fazer |
+| --- | --- |
+| "O quadro não abriu" / "Não foi possível falar com a API" | a API não está no ar ou a porta 8081 está ocupada: `docker compose ps` |
+| A página abre mas fica em "Abrindo o quadro…" | página aberta em um host e API respondendo em outro; abra sempre por `http://127.0.0.1:8080` |
+| Mudei o código e o navegador mostra o antigo | reconstrua (`docker compose up --build`) e recarregue; o site já manda `Cache-Control: no-cache` |
+| Erro de CORS no console | a origem da página não está em `CORS_ALLOWED_ORIGINS` |
+| Porta 8080 ou 8081 em uso | pare o outro programa; a porta 8081 também está em `frontend/public/app/base/servidor.js` |
+| `could not find driver` sem Docker | habilite `extension=pdo_sqlite` no `php.ini` |
+| Quero voltar aos dados de demonstração | Docker: `docker compose down -v && docker compose up --build`. Sem Docker: apague `backend/var/socios.sqlite` e rode `.\iniciar.ps1` |

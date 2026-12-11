@@ -1,9 +1,9 @@
 {
-  "name": "crud-pessoas-frontend",
+  "name": "quadro-de-socios-site",
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "Frontend estático do CRUD de pessoas, sem dependências de runtime.",
+  "description": "Site estático do Quadro de Sócios, sem dependências.",
   "scripts": {
     "test": "node tests/rodar.js",
     "test:bun": "bun tests/rodar.js"

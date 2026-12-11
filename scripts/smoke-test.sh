@@ -1,34 +1,68 @@
 #!/usr/bin/env bash
 #
-# Teste de fumaça (smoke test) do CRUD, sem depender de jq.
-# Uso: ./scripts/smoke-test.sh
-# Variáveis opcionais: API_URL (padrão http://localhost:8081),
-#                      FRONTEND_URL (padrão http://localhost:8080)
+# Teste de fumaça do Quadro de Sócios: percorre o caminho principal da
+# secretaria pela API, de ponta a ponta, e limpa o que criou.
+#
+#   plano -> pessoa -> adesão -> lançamento do mês -> baixa -> balanço
+#
+# Uso: ./scripts/smoke-test.sh          (com o sistema no ar)
+# Variáveis opcionais: API_URL  (padrão http://127.0.0.1:8081)
+#                      SITE_URL (padrão http://127.0.0.1:8080)
+#
+# Usa só curl, sed e grep (sem jq). Os endereços são 127.0.0.1 e os corpos
+# não têm acento de propósito: no Git Bash do Windows, "localhost" e texto
+# acentuado na linha de comando são fontes conhecidas de falha falsa.
 
-set -euo pipefail
+set -uo pipefail
 
-API_URL="${API_URL:-http://localhost:8081}"
-FRONTEND_URL="${FRONTEND_URL:-http://localhost:8080}"
+API_URL="${API_URL:-http://127.0.0.1:8081}"
+SITE_URL="${SITE_URL:-http://127.0.0.1:8080}"
 
 falhas=0
+status=''
+corpo=''
 
-verificar_status() {
+conferir() {
   local descricao="$1" esperado="$2" obtido="$3"
 
   if [ "$obtido" = "$esperado" ]; then
-    printf '  [OK]   %s (HTTP %s)\n' "$descricao" "$obtido"
+    printf '  [OK]    %s\n' "$descricao"
   else
-    printf '  [FALHA] %s: esperado HTTP %s, obtido %s\n' "$descricao" "$esperado" "$obtido"
+    printf '  [FALHA] %s: esperado "%s", obtido "%s"\n' "$descricao" "$esperado" "$obtido"
     falhas=$((falhas + 1))
   fi
 }
 
-calcular_digito() {
-  local numeros="$1" peso=$((${#1} + 1)) soma=0 digito resto
+# pedir VERBO CAMINHO [CORPO]  ->  preenche $status e $corpo
+pedir() {
+  local verbo="$1" caminho="$2" resposta
+
+  if [ $# -ge 3 ]; then
+    resposta=$(curl -s -w '\n%{http_code}' -X "$verbo" "$API_URL$caminho" \
+      -H 'Content-Type: application/json' -d "$3")
+  else
+    resposta=$(curl -s -w '\n%{http_code}' -X "$verbo" "$API_URL$caminho")
+  fi
+
+  status=$(printf '%s\n' "$resposta" | tail -n 1)
+  corpo=$(printf '%s\n' "$resposta" | sed '$d')
+}
+
+# Primeiro valor numérico de uma chave no JSON de $corpo.
+numero() {
+  printf '%s' "$corpo" | sed -n "s/.*\"$1\":\([0-9][0-9]*\).*/\1/p" | head -n 1
+}
+
+# Primeiro valor de texto de uma chave no JSON de $corpo.
+texto() {
+  printf '%s' "$corpo" | sed -n "s/.*\"$1\":\"\([^\"]*\)\".*/\1/p" | head -n 1
+}
+
+digito_do_cpf() {
+  local numeros="$1" peso=$((${#1} + 1)) soma=0 indice resto
 
   for ((indice = 0; indice < ${#numeros}; indice++)); do
-    digito=${numeros:indice:1}
-    soma=$((soma + digito * peso))
+    soma=$((soma + ${numeros:indice:1} * peso))
     peso=$((peso - 1))
   done
 
@@ -36,125 +70,131 @@ calcular_digito() {
   if [ "$resto" -lt 2 ]; then echo 0; else echo $((11 - resto)); fi
 }
 
-gerar_cpf_valido() {
+# CPF válido e diferente a cada rodada, para o teste poder ser repetido.
+cpf_valido() {
   local base cpf
-  base=$(printf '%09d' $((RANDOM * 32768 + RANDOM)) | cut -c1-9)
-  cpf="${base}$(calcular_digito "$base")"
-  cpf="${cpf}$(calcular_digito "$cpf")"
-  echo "$cpf"
+
+  base=$(printf '%09d' $(((RANDOM * 32768 + RANDOM) % 999999999)))
+  cpf="${base}$(digito_do_cpf "$base")"
+  echo "${cpf}$(digito_do_cpf "$cpf")"
 }
 
-status_http() {
-  curl -s -o /dev/null -w '%{http_code}' "$@"
-}
+echo "== 1. Sistema no ar =="
+pedir GET /health
+conferir 'GET /health responde 200' '200' "$status"
 
-echo "== 1. Health check da API =="
-status=$(status_http "$API_URL/health")
-verificar_status 'GET /health' '200' "$status"
+cabecalhos=$(curl -s -o /dev/null -D - "$SITE_URL/" | tr -d '\r' | tr '[:upper:]' '[:lower:]')
+conferir 'o site responde 200' '1' "$(printf '%s\n' "$cabecalhos" | head -n 1 | grep -c ' 200')"
+conferir 'o site manda Cache-Control: no-cache' '1' "$(printf '%s\n' "$cabecalhos" | grep -c '^cache-control: no-cache')"
 
-echo "== 2. Frontend servido pelo Apache =="
-status=$(status_http "$FRONTEND_URL/")
-verificar_status 'GET / (frontend)' '200' "$status"
+origem=$(curl -s -o /dev/null -D - -X OPTIONS "$API_URL/pessoas" \
+  -H "Origin: $SITE_URL" -H 'Access-Control-Request-Method: POST' \
+  | tr -d '\r' | tr '[:upper:]' '[:lower:]' | sed -n 's/^access-control-allow-origin: //p')
+conferir 'a API aceita pedidos vindos do site (CORS)' "$SITE_URL" "$origem"
 
-echo "== 3. CORS no preflight =="
-cabecalho=$(curl -s -o /dev/null -D - -X OPTIONS "$API_URL/pessoas" \
-  -H 'Origin: http://localhost:8080' \
-  -H 'Access-Control-Request-Method: POST' | tr -d '\r' | grep -i '^access-control-allow-origin:' || true)
-verificar_status 'Header Access-Control-Allow-Origin' \
-  'access-control-allow-origin: http://localhost:8080' \
-  "$(echo "$cabecalho" | tr '[:upper:]' '[:lower:]')"
+echo "== 2. Plano =="
+sufixo=$((RANDOM % 9000 + 1000))
+pedir POST /planos "{\"nome\":\"Plano de Fumaca $sufixo\",\"valor_centavos\":5000}"
+conferir 'POST /planos cria o plano' '201' "$status"
+plano=$(numero id)
 
-echo "== 4. Cadastro (POST) =="
-cpf=$(gerar_cpf_valido)
-payload=$(printf '{"nome":"Maria da Silva","cpf":"%s","rg":"12.345.678-9","nome_genitora":"Ana da Silva"}' "$cpf")
+pedir POST /planos '{"nome":"Plano sem valor"}'
+conferir 'plano sem valor mensal e recusado' '422' "$status"
 
-resposta=$(curl -s -w '\n%{http_code}' -X POST "$API_URL/pessoas" \
-  -H 'Content-Type: application/json' -d "$payload")
-status=$(echo "$resposta" | tail -n 1)
-corpo=$(echo "$resposta" | sed '$d')
-verificar_status 'POST /pessoas' '201' "$status"
+echo "== 3. Pessoa =="
+cpf=$(cpf_valido)
+pessoa_json="{\"nome\":\"Maria da Fumaca\",\"cpf\":\"$cpf\",\"rg\":\"MG-12.345.678\",\"nome_genitora\":\"Ana da Fumaca\"}"
 
-id=$(printf '%s' "$corpo" | sed -n 's/.*"id":\([0-9]*\).*/\1/p')
-if [ -n "$id" ]; then
-  echo "  [OK]   id retornado: $id"
-else
-  echo "  [FALHA] resposta sem id: $corpo"
-  falhas=$((falhas + 1))
+pedir POST /pessoas "$pessoa_json"
+conferir 'POST /pessoas cadastra a pessoa' '201' "$status"
+pessoa=$(numero id)
+conferir 'a pessoa nasce sem adesao' 'sem_adesao' "$(texto codigo)"
+
+pedir POST /pessoas "$pessoa_json"
+conferir 'CPF repetido e recusado' '422' "$status"
+
+pedir POST /pessoas '{"nome":"Joao Souza","cpf":"111.111.111-11","rg":"MG-1234567","nome_genitora":"Rita Souza"}'
+conferir 'CPF com digito errado e recusado' '422' "$status"
+
+if [ -z "$plano" ] || [ -z "$pessoa" ]; then
+  echo '  [FALHA] sem plano ou pessoa criados, nao ha como continuar.'
   exit 1
 fi
 
-echo "== 5. CPF duplicado deve ser rejeitado =="
-status=$(status_http -X POST "$API_URL/pessoas" -H 'Content-Type: application/json' -d "$payload")
-verificar_status 'POST /pessoas (CPF repetido)' '422' "$status"
+echo "== 4. Adesao =="
+pedir PUT "/pessoas/$pessoa/adesao" "{\"plano_id\":$plano,\"dia_vencimento\":28,\"email\":\"maria.fumaca@exemplo.com\"}"
+conferir 'PUT /pessoas/{id}/adesao torna a pessoa socia' '200' "$status"
+conferir 'a socia nova esta em dia' 'em_dia' "$(texto codigo)"
+matricula=$(numero matricula)
+conferir 'e recebe um numero de matricula' '1' "$([ -n "$matricula" ] && echo 1 || echo 0)"
 
-echo "== 6. CPF inválido deve ser rejeitado =="
-status=$(status_http -X POST "$API_URL/pessoas" -H 'Content-Type: application/json' \
-  -d '{"nome":"Joao Souza","cpf":"111.111.111-11","rg":"MG-1234567","nome_genitora":"Rita Souza"}')
-verificar_status 'POST /pessoas (CPF inválido)' '422' "$status"
+pedir PUT "/pessoas/$pessoa/adesao" "{\"plano_id\":$plano,\"dia_vencimento\":31}"
+conferir 'dia de vencimento 31 e recusado' '422' "$status"
 
-echo "== 7. Listagem e busca (GET) =="
-status=$(status_http "$API_URL/pessoas")
-verificar_status 'GET /pessoas' '200' "$status"
+pedir DELETE "/planos/$plano"
+conferir 'plano com socio nao pode ser excluido' '409' "$status"
 
-status=$(status_http "$API_URL/pessoas/$id")
-verificar_status "GET /pessoas/$id" '200' "$status"
+echo "== 5. Lancamento do mes =="
+pedir GET /balanco
+conferir 'GET /balanco responde 200' '200' "$status"
+mes=$(texto mes)
 
-echo "== 8. Atualização (PUT) =="
-atualizado=$(printf '{"nome":"Maria da Silva Santos","cpf":"%s","rg":"12.345.678-9","nome_genitora":"Ana da Silva"}' "$cpf")
-resposta=$(curl -s -w '\n%{http_code}' -X PUT "$API_URL/pessoas/$id" \
-  -H 'Content-Type: application/json' -d "$atualizado")
-status=$(echo "$resposta" | tail -n 1)
-corpo=$(echo "$resposta" | sed '$d')
-verificar_status "PUT /pessoas/$id" '200' "$status"
+pedir POST /mensalidades/lancamento "{\"competencia\":\"$mes\"}"
+conferir "POST /mensalidades/lancamento de $mes" '200' "$status"
 
-if printf '%s' "$corpo" | grep -q 'Maria da Silva Santos'; then
-  echo '  [OK]   nome atualizado na resposta'
-else
-  echo "  [FALHA] nome não atualizado: $corpo"
-  falhas=$((falhas + 1))
-fi
+pedir POST /mensalidades/lancamento "{\"competencia\":\"$mes\"}"
+conferir 'lancar de novo nao cria nada' '0' "$(numero criadas)"
 
-status=$(status_http -X PUT "$API_URL/pessoas/$id" \
-  -H 'Content-Type: application/json' -d "$atualizado")
-verificar_status "PUT /pessoas/$id (mesmos dados)" '200' "$status"
+pedir GET "/pessoas/$pessoa/mensalidades"
+conferir 'a socia tem a mensalidade do mes' '200' "$status"
+mensalidade=$(numero id)
+conferir 'no valor do plano' '5000' "$(numero valor_centavos)"
 
-status=$(status_http -X PUT "$API_URL/pessoas/999999" \
-  -H 'Content-Type: application/json' -d "$atualizado")
-verificar_status 'PUT /pessoas/999999 (id inexistente)' '404' "$status"
+echo "== 6. Baixa =="
+pedir PUT "/mensalidades/$mensalidade/pagamento" '{"forma":"pix"}'
+conferir 'PUT /mensalidades/{id}/pagamento da baixa' '200' "$status"
+conferir 'a mensalidade fica paga' 'paga' "$(texto estado)"
 
-echo "== 9. Remoção (DELETE) =="
-status=$(status_http -X DELETE "$API_URL/pessoas/$id")
-verificar_status "DELETE /pessoas/$id" '204' "$status"
+pedir PUT "/mensalidades/$mensalidade/pagamento" '{"forma":"pix"}'
+conferir 'baixa repetida e recusada' '409' "$status"
 
-status=$(status_http -X DELETE "$API_URL/pessoas/$id")
-verificar_status "DELETE /pessoas/$id (já removida)" '404' "$status"
+pedir PUT "/mensalidades/$mensalidade/pagamento" '{"forma":"cheque"}'
+conferir 'forma de pagamento desconhecida e recusada' '422' "$status"
 
-status=$(status_http "$API_URL/pessoas/$id")
-verificar_status "GET /pessoas/$id após exclusão" '404' "$status"
+pedir DELETE "/mensalidades/$mensalidade"
+conferir 'mensalidade paga nao pode ser cancelada' '409' "$status"
 
-echo "== 10. Método não permitido (405 + Allow) =="
-cabecalhos=$(curl -s -o /dev/null -D - -X PATCH "$API_URL/pessoas" \
-  -H 'Content-Type: application/json' -d '{}' | tr -d '\r')
-status=$(printf '%s\n' "$cabecalhos" | head -n 1 | awk '{print $2}')
-verificar_status 'PATCH /pessoas' '405' "$status"
+pedir DELETE "/pessoas/$pessoa"
+conferir 'pessoa com mensalidade nao pode ser excluida' '409' "$status"
 
-allow=$(printf '%s\n' "$cabecalhos" | grep -i '^allow:' | sed 's/^[Aa]llow: *//' || true)
-if printf '%s' "$allow" | grep -q 'GET' && printf '%s' "$allow" | grep -q 'POST'; then
-  echo "  [OK]   cabeçalho Allow: $allow"
-else
-  echo "  [FALHA] cabeçalho Allow ausente ou incompleto: $allow"
-  falhas=$((falhas + 1))
-fi
+echo "== 7. Balanco =="
+pedir GET "/balanco?mes=$mes"
+conferir 'GET /balanco?mes= responde 200' '200' "$status"
+conferir 'do mes pedido' "$mes" "$(texto mes)"
 
-echo "== 11. Rota inexistente =="
-status=$(status_http "$API_URL/nao-existe")
-verificar_status 'GET /nao-existe' '404' "$status"
+pedir GET '/balanco?mes=2026-13'
+conferir 'mes que nao existe e recusado' '422' "$status"
 
-if [ "$falhas" -gt 0 ]; then
-  echo
-  echo "Resultado: $falhas verificação(ões) com falha."
-  exit 1
-fi
+echo "== 8. Limpeza =="
+pedir DELETE "/mensalidades/$mensalidade/pagamento"
+conferir 'estorno da baixa' '200' "$status"
+
+pedir DELETE "/mensalidades/$mensalidade"
+conferir 'cancelamento do lancamento' '204' "$status"
+
+pedir DELETE "/pessoas/$pessoa"
+conferir 'exclusao da pessoa (e da adesao dela)' '204' "$status"
+
+pedir GET "/pessoas/$pessoa"
+conferir 'a pessoa nao existe mais' '404' "$status"
+
+pedir DELETE "/planos/$plano"
+conferir 'exclusao do plano' '204' "$status"
 
 echo
-echo "Resultado: todas as verificações passaram."
+if [ "$falhas" -eq 0 ]; then
+  echo 'Tudo certo: o caminho principal funciona de ponta a ponta.'
+else
+  echo "Houve $falhas falha(s)."
+  exit 1
+fi
