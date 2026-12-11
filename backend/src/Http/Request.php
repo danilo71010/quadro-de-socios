@@ -15,12 +15,14 @@ final class Request
 {
     /**
      * @param array<string, string> $headers
+     * @param array<string, mixed>  $query
      */
     private function __construct(
         private readonly string $method,
         private readonly string $path,
         private readonly array $headers,
         private readonly string $rawBody,
+        private readonly array $query = [],
     ) {
     }
 
@@ -34,6 +36,7 @@ final class Request
             $path === '/' ? $path : rtrim($path, '/'),
             self::headersFromServer($_SERVER),
             (string) file_get_contents('php://input'),
+            self::queryFromUri($uri),
         );
     }
 
@@ -45,6 +48,17 @@ final class Request
     public function path(): string
     {
         return $this->path;
+    }
+
+    /**
+     * Valor de ?chave=valor no endereço. Chave ausente, vazia ou repetida
+     * como lista (?a[]=1) devolve o padrão.
+     */
+    public function query(string $name, ?string $default = null): ?string
+    {
+        $value = $this->query[$name] ?? null;
+
+        return is_string($value) && $value !== '' ? $value : $default;
     }
 
     public function header(string $name): ?string
@@ -87,6 +101,17 @@ final class Request
                 'Envie o corpo com Content-Type: application/json.',
             );
         }
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private static function queryFromUri(string $uri): array
+    {
+        $query = [];
+        parse_str((string) parse_url($uri, PHP_URL_QUERY), $query);
+
+        return $query;
     }
 
     /**

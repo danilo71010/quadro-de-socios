@@ -1,17 +1,17 @@
-name: crud-pessoas-parceiro
+name: quadro-de-socios
 
 services:
   backend:
     build:
       context: ./backend
-    container_name: crud-pessoas-parceiro-backend
+    container_name: quadro-de-socios-api
     environment:
-      DB_PATH: /var/lib/crud-pessoas/pessoas.sqlite
+      DB_PATH: /var/lib/quadro-de-socios/socios.sqlite
       CORS_ALLOWED_ORIGINS: "http://localhost:8080,http://127.0.0.1:8080"
     ports:
       - "8081:80"
     volumes:
-      - backend-data:/var/lib/crud-pessoas
+      - dados-da-secretaria:/var/lib/quadro-de-socios
     healthcheck:
       test:
         - CMD
@@ -26,7 +26,7 @@ services:
   frontend:
     build:
       context: ./frontend
-    container_name: crud-pessoas-parceiro-frontend
+    container_name: quadro-de-socios-site
     ports:
       - "8080:80"
     depends_on:
@@ -70,5 +70,5 @@ services:
     command: node tests/rodar.js
 
 volumes:
-  backend-data:
+  dados-da-secretaria:
 

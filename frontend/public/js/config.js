@@ -1,6 +1,7 @@
+import { enderecoDaApi } from '../app/base/servidor.js';
+
 /**
- * Endereço da API.
- * Frontend e backend são aplicações separadas (portas diferentes),
- * por isso o endereço completo é declarado em um lugar só.
+ * Endereço da API: mesmo host da página, porta 8081.
+ * Fica declarado em um lugar só.
  */
-export const API_BASE_URL = 'http://localhost:8081';
+export const API_BASE_URL = enderecoDaApi(globalThis.location);

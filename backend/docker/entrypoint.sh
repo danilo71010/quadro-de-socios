@@ -1,7 +1,7 @@
 #!/bin/sh
 set -eu
 
-DB_PATH="${DB_PATH:-/var/lib/crud-pessoas/pessoas.sqlite}"
+DB_PATH="${DB_PATH:-/var/lib/quadro-de-socios/socios.sqlite}"
 DB_DIR="$(dirname "$DB_PATH")"
 
 mkdir -p "$DB_DIR"

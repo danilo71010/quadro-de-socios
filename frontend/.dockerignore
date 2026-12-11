@@ -3,3 +3,4 @@
 .vscode/
 Dockerfile
 .dockerignore
+servidor-local.php
