@@ -70,7 +70,7 @@ function testeValidacaoDePlano(): int
 function testeServicoDePlanos(): int
 {
     $casos = 0;
-    $servico = new PlanoService(new PlanosEmMemoria(), new PlanoValidator());
+    $servico = new PlanoService(new PlanosEmMemoria(), new PlanoValidator(), new AdesoesEmMemoria());
 
     afirmarIgual([], $servico->listar(), 'catálogo vazio no começo');
     $casos++;

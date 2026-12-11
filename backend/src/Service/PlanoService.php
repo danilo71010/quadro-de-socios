@@ -7,7 +7,9 @@ namespace App\Service;
 use App\Domain\Plano;
 use App\Domain\PlanoValidator;
 use App\Exception\NotFoundException;
+use App\Exception\RegraVioladaException;
 use App\Exception\ValidationException;
+use App\Repository\AdesaoRepository;
 use App\Repository\PlanoRepository;
 
 /** Regras do catálogo de planos. Não conhece HTTP. */
@@ -16,6 +18,7 @@ final class PlanoService
     public function __construct(
         private readonly PlanoRepository $planos,
         private readonly PlanoValidator $validador,
+        private readonly AdesaoRepository $adesoes,
     ) {
     }
 
@@ -59,8 +62,40 @@ final class PlanoService
         return $plano;
     }
 
+    /**
+     * Quantos sócios ativos cada plano tem; plano sem ninguém aparece com zero.
+     *
+     * @return array<int, int> id do plano => sócios ativos
+     */
+    public function sociosPorPlano(): array
+    {
+        $contagem = [];
+
+        foreach ($this->planos->todos() as $plano) {
+            $contagem[(int) $plano->id()] = 0;
+        }
+
+        foreach ($this->adesoes->todas() as $adesao) {
+            if ($adesao->ativa() && isset($contagem[$adesao->planoId()])) {
+                $contagem[$adesao->planoId()]++;
+            }
+        }
+
+        return $contagem;
+    }
+
     public function remover(int $id): void
     {
+        $this->buscar($id);
+
+        // Conta também os desligados: a adesão deles ainda aponta para o plano.
+        if ($this->adesoes->contarDoPlano($id) > 0) {
+            throw new RegraVioladaException(
+                'plano_em_uso',
+                'Este plano está em uso e não pode ser excluído. Troque o plano dos sócios antes.',
+            );
+        }
+
         if (!$this->planos->remover($id)) {
             throw new NotFoundException('Plano não encontrado.');
         }
@@ -83,21 +118,9 @@ final class PlanoService
         }
 
         if (!$resultado->valido()) {
-            throw new ValidationException($this->naOrdemDoFormulario($resultado->erros()));
+            throw new ValidationException($resultado->errosNaOrdem(['nome', 'valor_centavos']));
         }
 
         return $resultado->dados();
-    }
-
-    /**
-     * O erro de nome repetido é acrescentado depois do de valor; devolve os
-     * campos na ordem em que aparecem na tela.
-     *
-     * @param array<string, string> $erros
-     * @return array<string, string>
-     */
-    private function naOrdemDoFormulario(array $erros): array
-    {
-        return array_intersect_key(array_merge(['nome' => '', 'valor_centavos' => ''], $erros), $erros);
     }
 }

@@ -7,6 +7,7 @@ namespace App\Http;
 use App\Exception\HttpException;
 use App\Exception\MethodNotAllowedException;
 use App\Exception\NotFoundException;
+use App\Exception\RegraVioladaException;
 use App\Exception\ValidationException;
 use App\Service\PessoaService;
 use PDOException;
@@ -15,7 +16,7 @@ use Throwable;
 /**
  * Traduz exceções em respostas HTTP.
  * É o único lugar que conhece o formato JSON de erro: as exceções de negócio
- * (NotFoundException, ValidationException) carregam apenas dados semânticos e
+ * (NotFoundException, ValidationException, RegraVioladaException) carregam apenas dados semânticos e
  * não sabem qual status HTTP lhes corresponde. Também é aqui que a recusa do
  * banco (SQLSTATE 23000) vira 409 — e só vira cpf_conflict quando a restrição
  * violada é realmente a do CPF.
@@ -30,6 +31,15 @@ final class ErrorHandler
 
         if ($exception instanceof NotFoundException) {
             return $this->notFoundResponse($exception);
+        }
+
+        if ($exception instanceof RegraVioladaException) {
+            return Response::json([
+                'error' => [
+                    'code' => $exception->codigo(),
+                    'message' => $exception->getMessage(),
+                ],
+            ], 409);
         }
 
         if ($exception instanceof PDOException && $this->isIntegrityViolation($exception)) {

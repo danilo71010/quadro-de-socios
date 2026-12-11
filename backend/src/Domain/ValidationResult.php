@@ -36,6 +36,26 @@ final class ValidationResult
         return $this->erros;
     }
 
+    /**
+     * Os erros na ordem em que os campos aparecem no formulário. Um erro
+     * acrescentado depois (nome repetido, plano inexistente) iria para o fim.
+     *
+     * @param string[] $campos
+     * @return array<string, string>
+     */
+    public function errosNaOrdem(array $campos): array
+    {
+        $ordenados = [];
+
+        foreach ($campos as $campo) {
+            if (isset($this->erros[$campo])) {
+                $ordenados[$campo] = $this->erros[$campo];
+            }
+        }
+
+        return $ordenados + $this->erros;
+    }
+
     public function valido(): bool
     {
         return $this->erros === [];

@@ -5,31 +5,25 @@ declare(strict_types=1);
 namespace App;
 
 use App\Config\Config;
+use App\Controller\AdesaoController;
 use App\Controller\PessoaController;
 use App\Controller\PlanoController;
 use App\Database\Connection;
-use App\Domain\PessoaValidator;
-use App\Domain\PlanoValidator;
 use App\Http\Cors;
 use App\Http\ErrorHandler;
 use App\Http\Request;
 use App\Http\Response;
 use App\Http\Router;
-use App\Repository\PdoPessoaRepository;
-use App\Repository\PdoPlanoRepository;
-use App\Service\PessoaService;
-use App\Service\PlanoService;
-use PDO;
 use Throwable;
 
 /**
- * Composition root: monta as dependências e orquestra o ciclo
- * requisição → roteamento → resposta.
- * Mapeamento de erros e rotas ficam em ErrorHandler e Routes.
+ * Composition root: orquestra o ciclo requisição → roteamento → resposta.
+ * A montagem dos serviços fica em Servicos; o mapeamento de erros e as rotas,
+ * em ErrorHandler e Routes.
  */
 final class Bootstrap
 {
-    private ?PDO $pdo = null;
+    private ?Servicos $servicos = null;
 
     public function __construct(private readonly ErrorHandler $errorHandler = new ErrorHandler())
     {
@@ -58,26 +52,19 @@ final class Bootstrap
         // As fábricas adiam a criação do controller (e da conexão PDO) até que
         // uma rota dele seja realmente despachada.
         Routes::register($router, [
-            'pessoas' => fn (): PessoaController => new PessoaController($this->pessoaService()),
-            'planos' => fn (): PlanoController => new PlanoController($this->planoService()),
+            'pessoas' => fn (): PessoaController
+                => new PessoaController($this->servicos()->cadastro(), $this->servicos()->quadro()),
+            'planos' => fn (): PlanoController => new PlanoController($this->servicos()->catalogo()),
+            'adesoes' => fn (): AdesaoController
+                => new AdesaoController($this->servicos()->adesao(), $this->servicos()->quadro()),
         ]);
 
         return $router;
     }
 
-    private function pessoaService(): PessoaService
+    /** Abre a conexão na primeira vez que um controller precisa de um serviço. */
+    private function servicos(): Servicos
     {
-        return new PessoaService(new PdoPessoaRepository($this->pdo()), new PessoaValidator());
-    }
-
-    private function planoService(): PlanoService
-    {
-        return new PlanoService(new PdoPlanoRepository($this->pdo()), new PlanoValidator());
-    }
-
-    /** Uma conexão por requisição, aberta só quando alguém precisa dela. */
-    private function pdo(): PDO
-    {
-        return $this->pdo ??= Connection::create(Config::dbPath());
+        return $this->servicos ??= Servicos::comBanco(Connection::create(Config::dbPath()));
     }
 }

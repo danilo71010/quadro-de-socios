@@ -21,3 +21,18 @@ CREATE TABLE IF NOT EXISTS planos (
     valor_centavos  INTEGER NOT NULL CHECK (valor_centavos > 0),
     criado_em       TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now'))
 );
+
+-- Adesão: o que faz de uma pessoa um sócio. O id é o número de matrícula;
+-- AUTOINCREMENT garante que a matrícula de quem saiu não volta a ser usada.
+-- pessoa_id UNIQUE: no máximo uma adesão por pessoa.
+CREATE TABLE IF NOT EXISTS adesoes (
+    id              INTEGER PRIMARY KEY AUTOINCREMENT,
+    pessoa_id       INTEGER NOT NULL UNIQUE REFERENCES pessoas (id),
+    plano_id        INTEGER NOT NULL REFERENCES planos (id),
+    desde           TEXT NOT NULL,
+    dia_vencimento  INTEGER NOT NULL CHECK (dia_vencimento BETWEEN 1 AND 28),
+    email           TEXT,
+    desligada_em    TEXT
+);
+
+CREATE INDEX IF NOT EXISTS idx_adesoes_plano ON adesoes (plano_id);

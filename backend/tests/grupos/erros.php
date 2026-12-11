@@ -52,6 +52,16 @@ function testeErros(): int
     );
     $casos++;
 
+    $regra = $handler->toResponse(new App\Exception\RegraVioladaException('plano_em_uso', 'Este plano tem sócios.'));
+    afirmarIgual(
+        [409, 'plano_em_uso', 'Este plano tem sócios.'],
+        [$regra->status, $regra->body['error']['code'] ?? '', $regra->body['error']['message'] ?? ''],
+        'regra de negócio violada responde 409 com o código da regra',
+    );
+    $casos++;
+    afirmar('e sem mapa de campos: não é erro de formulário', !isset($regra->body['error']['fields']));
+    $casos++;
+
     $json = $handler->toResponse(
         new HttpException(400, 'invalid_json', 'O corpo da requisição não é um JSON válido.'),
     );

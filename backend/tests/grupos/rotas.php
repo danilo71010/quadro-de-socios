@@ -69,7 +69,13 @@ function testeRotas(): int
     afirmarIgual(1, $construcoes, 'uma única vez por requisição');
     $casos++;
 
-    foreach ([['GET', '/planos'], ['DELETE', '/planos/3']] as [$metodo, $caminho]) {
+    $rotas = [
+        ['GET', '/planos'], ['DELETE', '/planos/3'],
+        ['PUT', '/pessoas/3/adesao'], ['POST', '/pessoas/3/adesao/desligamento'],
+        ['DELETE', '/pessoas/3/adesao/desligamento'],
+    ];
+
+    foreach ($rotas as [$metodo, $caminho]) {
         $antes = $construcoes;
         capturar(static fn (): Response => $router->dispatch(pedidoDeTeste($metodo, $caminho)));
         afirmarIgual($antes + 1, $construcoes, "$metodo $caminho constrói o controller dele");

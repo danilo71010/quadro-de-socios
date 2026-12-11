@@ -19,8 +19,10 @@ final class PlanoController
 
     public function index(): Response
     {
+        $socios = $this->planos->sociosPorPlano();
+
         $planos = array_map(
-            static fn (Plano $plano): array => PlanoPresenter::toArray($plano),
+            static fn (Plano $plano): array => PlanoPresenter::toArray($plano) + ['socios' => $socios[(int) $plano->id()] ?? 0],
             $this->planos->listar(),
         );
 
