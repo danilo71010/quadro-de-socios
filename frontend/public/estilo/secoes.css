@@ -1,0 +1,559 @@
+/*
+ * As folhas da pasta além da ficha: cobrança do mês, catálogo de planos e
+ * balanço.
+ */
+
+.secao,
+.cobranca {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.secao__topo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1.5rem;
+}
+
+.secao__titulo {
+  font-size: 1.7rem;
+}
+
+/* ---------- Calendário: título com passo de mês ---------- */
+
+.calendario {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.calendario__mes {
+  display: flex;
+  flex-direction: column;
+  min-width: 13rem;
+  font-size: 1.7rem;
+  text-align: center;
+}
+
+.calendario__titulo {
+  color: var(--tinta-suave);
+  font-family: var(--letra-texto);
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.calendario__passo {
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border: 2px solid var(--tinta);
+  border-radius: 50%;
+  color: var(--tinta);
+  font-size: 1.5rem;
+  line-height: 1;
+  text-decoration: none;
+}
+
+.calendario__passo:hover {
+  background: var(--tinta);
+  color: var(--folha);
+}
+
+/* ---------- Totais da cobrança ---------- */
+
+.totais {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  gap: 0;
+  margin: 0;
+  border: 1px solid var(--tinta);
+  border-radius: var(--raio);
+}
+
+.total {
+  padding: 0.7rem 1rem;
+  border-right: 1px dashed var(--linha);
+}
+
+.total:last-child {
+  border-right: 0;
+}
+
+.total dt {
+  color: var(--tinta-suave);
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.total dd {
+  margin: 0;
+  font-family: var(--letra-titulo);
+  font-size: 1.5rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.cobranca__recebido dd {
+  color: var(--musgo);
+}
+
+.cobranca__aberto dd {
+  color: var(--terracota-escura);
+}
+
+/* ---------- Nome do sócio como elo ---------- */
+
+.quem {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.1rem 0.5rem;
+}
+
+.quem__nome {
+  color: var(--tinta);
+  font-family: var(--letra-titulo);
+  font-size: 1.05rem;
+  font-weight: 700;
+  text-decoration-color: var(--linha);
+  text-underline-offset: 3px;
+}
+
+.quem__nome:hover {
+  color: var(--musgo);
+  text-decoration-color: currentcolor;
+}
+
+.quem__matricula {
+  color: var(--tinta-suave);
+  font-size: 0.8rem;
+}
+
+/* ---------- Planos: etiquetas ---------- */
+
+.planos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+  gap: 1rem;
+}
+
+.plano {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  padding: 1rem 1rem 0.9rem 1.5rem;
+  border: 1px solid var(--tinta);
+  border-radius: 4px var(--raio) var(--raio) 4px;
+  background: #fff;
+}
+
+/* O furo da etiqueta. */
+.plano::before {
+  position: absolute;
+  top: 1.1rem;
+  left: 0.45rem;
+  width: 0.6rem;
+  height: 0.6rem;
+  border: 1px solid var(--tinta);
+  border-radius: 50%;
+  background: var(--papel);
+  content: "";
+}
+
+.plano--editando {
+  grid-column: 1 / -1;
+  border-style: dashed;
+}
+
+.plano--editando .formulario {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+  gap: 1rem 1.5rem;
+}
+
+.plano--editando .formulario__acoes {
+  grid-column: 1 / -1;
+  justify-content: flex-start;
+  margin-top: 0;
+}
+
+.plano__nome {
+  font-size: 1.2rem;
+}
+
+.plano__valor {
+  color: var(--musgo);
+  font-family: var(--letra-titulo);
+  font-size: 1.6rem;
+  font-weight: 700;
+}
+
+.plano__periodo {
+  color: var(--tinta-suave);
+  font-family: var(--letra-texto);
+  font-size: 0.85rem;
+  font-weight: 400;
+}
+
+.plano__socios {
+  color: var(--tinta-suave);
+}
+
+.plano__acoes {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+
+/* ---------- Balanço ---------- */
+
+.balanco {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.5rem 2rem;
+}
+
+.balanco > .bloco:nth-child(3) {
+  grid-column: 1 / -1;
+}
+
+/* Quadro social: uma faixa só, repartida. */
+.faixa {
+  display: flex;
+  gap: 3px;
+  height: 1.4rem;
+  overflow: hidden;
+  border: 1px solid var(--tinta);
+  border-radius: 999px;
+  background: var(--tinta);
+}
+
+.faixa__parte {
+  min-width: 0.5rem;
+}
+
+.faixa__parte--em_dia,
+.legenda__item--em_dia::before {
+  background: var(--musgo);
+}
+
+.faixa__parte--atrasado,
+.legenda__item--atrasado::before {
+  background: var(--terracota);
+}
+
+.faixa__parte--desligado,
+.legenda__item--desligado::before {
+  background: #a39c8e;
+}
+
+.faixa__parte--sem_adesao,
+.legenda__item--sem_adesao::before {
+  background: var(--mostarda);
+}
+
+.legenda {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.legenda__item {
+  display: flex;
+  align-items: baseline;
+  gap: 0.45rem;
+}
+
+.legenda__item::before {
+  flex: none;
+  align-self: center;
+  width: 0.8rem;
+  height: 0.8rem;
+  border: 1px solid var(--tinta);
+  border-radius: 3px;
+  content: "";
+}
+
+.legenda__numero {
+  font-family: var(--letra-titulo);
+  font-size: 1.35rem;
+}
+
+/* Caixa do mês: livro-caixa com pontilhado até o valor. */
+.medidor {
+  height: 0.9rem;
+  overflow: hidden;
+  border: 1px solid var(--tinta);
+  border-radius: 999px;
+  background: #fff;
+}
+
+.medidor__cheio {
+  display: block;
+  height: 100%;
+  background: var(--musgo);
+}
+
+.caixa {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  margin: 0;
+}
+
+.caixa__linha {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+}
+
+.caixa__linha dt {
+  display: flex;
+  flex: 1;
+  align-items: baseline;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.caixa__linha dt::after {
+  flex: 1;
+  min-width: 1rem;
+  border-bottom: 2px dotted var(--linha);
+  content: "";
+}
+
+.caixa__linha dd {
+  margin: 0;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.caixa__linha--entrada dd {
+  color: var(--musgo);
+}
+
+.caixa__linha--falta dd {
+  color: var(--terracota-escura);
+}
+
+.caixa__linha--soma {
+  margin-top: 0.35rem;
+  padding-top: 0.5rem;
+  border-top: 2px solid var(--tinta);
+}
+
+.caixa__linha--soma dd {
+  font-family: var(--letra-titulo);
+  font-size: 1.25rem;
+}
+
+/* Últimos meses: colunas lado a lado e a tabela com os números. */
+.colunas {
+  display: flex;
+  align-items: stretch;
+  gap: 0.75rem;
+  height: 11rem;
+  padding: 0 0.5rem;
+  border-bottom: 2px solid var(--tinta);
+}
+
+.colunas__mes {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.colunas__par {
+  display: flex;
+  flex: 1;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 3px;
+}
+
+.colunas__barra {
+  width: min(1.6rem, 40%);
+  border-radius: 4px 4px 0 0;
+}
+
+.colunas__barra--previsto,
+.amostra--previsto {
+  border: 1.5px solid var(--tinta);
+  border-bottom: 0;
+  background: repeating-linear-gradient(135deg, transparent 0 4px, rgb(38 34 28 / 22%) 4px 5px);
+}
+
+.colunas__barra--recebido,
+.amostra--recebido {
+  background: var(--musgo);
+}
+
+.colunas__rotulo {
+  padding: 0.2rem 0;
+  color: var(--tinta-suave);
+  font-size: 0.78rem;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.amostra {
+  display: inline-block;
+  width: 0.8rem;
+  height: 0.8rem;
+  margin-right: 0.35rem;
+  border-radius: 2px;
+  vertical-align: -1px;
+}
+
+.amostra--previsto {
+  border-bottom: 1.5px solid var(--tinta);
+}
+
+.tabela {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.tabela th,
+.tabela td {
+  padding: 0.35rem 0.5rem;
+  border-bottom: 1px dashed var(--linha);
+  text-align: left;
+}
+
+.tabela thead th {
+  border-bottom: 1px solid var(--tinta);
+  color: var(--tinta-suave);
+  font-size: 0.78rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.tabela tbody th {
+  font-weight: 600;
+}
+
+.tabela .tabela__numero {
+  text-align: right;
+}
+
+/* Sócios por plano. */
+.barras {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.barras__linha {
+  display: grid;
+  grid-template-columns: minmax(5rem, 8rem) 1fr 2rem;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.barras__trilho {
+  height: 0.9rem;
+  border-bottom: 2px dotted var(--linha);
+}
+
+.barras__barra {
+  display: block;
+  height: 100%;
+  border-radius: 0 4px 4px 0;
+  background: var(--tinta);
+}
+
+.barras__numero {
+  font-family: var(--letra-titulo);
+  font-size: 1.15rem;
+  text-align: right;
+}
+
+/* Maiores pendências. */
+.pendencias {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: pendencia;
+}
+
+.pendencia {
+  display: grid;
+  grid-template-columns: 1.5rem minmax(0, 1fr) auto auto;
+  align-items: baseline;
+  gap: 0.25rem 0.75rem;
+  padding: 0.45rem 0;
+  border-bottom: 1px dashed var(--linha);
+  counter-increment: pendencia;
+}
+
+.pendencia::before {
+  color: var(--tinta-suave);
+  font-family: var(--letra-titulo);
+  content: counter(pendencia) ".";
+}
+
+.pendencia:last-child {
+  border-bottom: 0;
+}
+
+.pendencia__parcelas {
+  color: var(--tinta-suave);
+  font-size: 0.85rem;
+}
+
+.pendencia__valor {
+  color: var(--terracota-escura);
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 1100px) {
+  .balanco {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 900px) {
+  .calendario__mes {
+    min-width: 0;
+    font-size: 1.35rem;
+  }
+
+  .totais {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .total {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1rem;
+    border-right: 0;
+    border-bottom: 1px dashed var(--linha);
+  }
+
+  .total:last-child {
+    border-bottom: 0;
+  }
+}

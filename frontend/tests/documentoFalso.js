@@ -58,10 +58,15 @@ class ElementoFalso {
     (this.ouvintes[tipo] ??= []).push(ouvinte);
   }
 
-  /** Dispara o evento como o navegador faria; devolve o evento entregue. */
+  /**
+   * Dispara o evento como o navegador faria; devolve o evento entregue.
+   * `evento.feito` é uma promessa que termina quando os ouvintes assíncronos
+   * terminam, para o teste poder esperar por eles.
+   */
   disparar(tipo, extras = {}) {
     const evento = { type: tipo, target: this, evitado: false, preventDefault() { this.evitado = true; }, ...extras };
-    (this.ouvintes[tipo] ?? []).forEach((ouvinte) => ouvinte(evento));
+
+    evento.feito = Promise.all((this.ouvintes[tipo] ?? []).map((ouvinte) => ouvinte(evento)));
 
     return evento;
   }

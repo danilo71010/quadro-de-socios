@@ -3,8 +3,11 @@ import { el, trocar } from './base/dom.js';
 import { lerEndereco, montarEndereco } from './base/endereco.js';
 import { criarCliente } from './base/servidor.js';
 import { dataBr, diaDeHoje } from './formato/datas.js';
+import { criarBalanco } from './secoes/balanco.js';
+import { criarCobranca } from './secoes/cobranca.js';
 import { criarFicha } from './secoes/ficha.js';
 import { criarPasta } from './secoes/pasta.js';
+import { criarPlanos } from './secoes/planos.js';
 import { criarQuadro } from './secoes/quadro.js';
 
 /**
@@ -30,10 +33,13 @@ const quadro = criarQuadro({
 
 const secoes = {
   ficha: criarFicha({ servidor, hoje, avisar: avisos.dizer, aoMudar: aposGravar }),
+  cobranca: criarCobranca({ servidor, avisar: avisos.dizer, aoMudar: aposGravar, aoIr: irPara }),
+  planos: criarPlanos({ servidor, avisar: avisos.dizer, aoMudar: aposGravar }),
+  balanco: criarBalanco({ servidor, avisar: avisos.dizer, aoIr: irPara }),
 };
 
 const pasta = criarPasta({
-  abas: [['ficha', 'Ficha']],
+  abas: [['ficha', 'Ficha'], ['cobranca', 'Cobrança'], ['planos', 'Planos'], ['balanco', 'Balanço']],
   enderecoDaAba: (aba) => montarEndereco({ ...estado.onde, aba }),
   aoTrocar: (aba) => irPara({ aba }),
 });
@@ -43,7 +49,7 @@ function enderecoAtual() {
 }
 
 function desenhar() {
-  const aba = secoes[estado.onde.aba] ? estado.onde.aba : 'ficha';
+  const { aba } = estado.onde;
   const aberta = estado.fichas.find((ficha) => ficha.id === estado.onde.pessoa);
 
   globalThis.document.title = aberta ? `${aberta.nome} — Quadro de Sócios` : 'Quadro de Sócios';

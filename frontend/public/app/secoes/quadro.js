@@ -1,4 +1,4 @@
-import { el, trocar } from '../base/dom.js';
+import { el, semSair, trocar } from '../base/dom.js';
 import { formatarCpf } from '../formato/cpf.js';
 import {
   contarPorSituacao, emOrdemAlfabetica, filtrarFichas, numeroDeMatricula, resumoDaDivida, SITUACOES,
@@ -18,17 +18,8 @@ function cartao(ficha, aberta, aoAbrir) {
     classe: `cartao cartao--${ficha.situacao.codigo}`,
     href: `?pessoa=${ficha.id}`,
     'aria-current': aberta ? 'true' : null,
-    ao: {
-      click: (evento) => {
-        // Ctrl, Shift ou botão do meio: o navegador abre o endereço em outra aba.
-        if (evento.ctrlKey || evento.metaKey || evento.shiftKey || (evento.button ?? 0) !== 0) {
-          return;
-        }
+    ao: { click: semSair(() => aoAbrir(ficha.id)) },
 
-        evento.preventDefault();
-        aoAbrir(ficha.id);
-      },
-    },
   },
   el('span', { classe: 'cartao__topo' },
     el('span', { classe: 'cartao__nome', texto: ficha.nome }),

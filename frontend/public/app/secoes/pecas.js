@@ -1,9 +1,10 @@
 import { mostrarErros } from '../base/campos.js';
-import { botaoQueConfirma, el } from '../base/dom.js';
-import { mesCurto } from '../formato/datas.js';
+import { botaoQueConfirma, el, semSair } from '../base/dom.js';
+import { montarEndereco } from '../base/endereco.js';
+import { mesAnterior, mesCurto, mesPorExtenso, mesSeguinte } from '../formato/datas.js';
 import { reais } from '../formato/dinheiro.js';
 import { descricaoDaParcela, FORMAS, rotuloDoEstado } from '../regras/cobranca.js';
-import { rotuloDaSituacao } from '../regras/situacao.js';
+import { numeroDeMatricula, rotuloDaSituacao } from '../regras/situacao.js';
 
 /** Peças que mais de uma seção usa. */
 
@@ -29,7 +30,14 @@ export async function tentar({ acao, avisar, campos = [], sucesso = '' }) {
     }
 
     mostrarErros(campos, erro.campos);
-    avisar(erro.message, 'ruim');
+
+    // Erro de um campo que não está na tela (o mês do lançamento, por
+    // exemplo): a mensagem dele diz mais que o aviso genérico.
+    const semLugar = Object.entries(erro.campos)
+      .filter(([nome]) => !campos.some((item) => item.nome === nome))
+      .map(([, mensagem]) => mensagem);
+
+    avisar(semLugar[0] ?? erro.message, 'ruim');
 
     return false;
   }
@@ -50,6 +58,8 @@ export async function tentar({ acao, avisar, campos = [], sucesso = '' }) {
 export function linhaDaParcela(parcela, { aoBaixar, aoEstornar, aoCancelar, quem = null }) {
   const forma = el('select', { classe: 'parcela__forma', 'aria-label': 'Forma de pagamento' },
     FORMAS.map(([codigo, rotulo]) => el('option', { value: codigo, texto: rotulo })));
+
+  forma.value = FORMAS[0][0];
 
   const acoes = parcela.estado === 'paga'
     ? [
@@ -83,4 +93,38 @@ export function linhaDaParcela(parcela, { aoBaixar, aoEstornar, aoCancelar, quem
     el('span', { classe: `selo selo--${parcela.estado}`, texto: rotuloDoEstado(parcela.estado) }),
     el('strong', { classe: 'parcela__valor', texto: reais(parcela.valor_centavos) }),
     el('div', { classe: 'parcela__acoes' }, acoes));
+}
+
+/** O nome do sócio como elo para a ficha dele, com a matrícula ao lado. */
+export function eloDaFicha({ pessoa, nome, matricula = null, aoIr }) {
+  return el('span', { classe: 'quem' },
+    el('a', {
+      classe: 'quem__nome',
+      href: montarEndereco({ aba: 'ficha', pessoa }),
+      texto: nome,
+      ao: { click: semSair(() => aoIr({ aba: 'ficha', pessoa })) },
+    }),
+    matricula !== null && el('span', { classe: 'quem__matricula', texto: numeroDeMatricula(matricula) }));
+}
+
+/**
+ * O título de uma seção que vale para um mês, com passos para o mês
+ * anterior e o seguinte. Cada passo é um endereço (?mes=...).
+ */
+export function calendario({ titulo, mes, onde, aoIr }) {
+  const passo = (destino, texto, rotulo) => el('a', {
+    classe: 'calendario__passo',
+    href: montarEndereco({ ...onde, mes: destino }),
+    'aria-label': `${rotulo}: ${mesPorExtenso(destino)}`,
+    texto,
+    ao: { click: semSair(() => aoIr({ mes: destino })) },
+  });
+
+  return el('div', { classe: 'calendario' },
+    passo(mesAnterior(mes), '‹', 'Mês anterior'),
+    el('h2', { classe: 'calendario__mes' },
+      el('span', { classe: 'calendario__titulo', texto: titulo }),
+      ' ',
+      mesPorExtenso(mes)),
+    passo(mesSeguinte(mes), '›', 'Mês seguinte'));
 }

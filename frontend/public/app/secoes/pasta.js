@@ -1,4 +1,4 @@
-import { el, trocar } from '../base/dom.js';
+import { el, semSair, trocar } from '../base/dom.js';
 
 /**
  * A pasta: a coluna da direita, com abas de fichário. Cada aba é um endereço
@@ -16,16 +16,7 @@ export function criarPasta({ abas, enderecoDaAba, aoTrocar }) {
       role: 'tab',
       id: `aba-${codigo}`,
       texto: rotulo,
-      ao: {
-        click: (evento) => {
-          if (evento.ctrlKey || evento.metaKey || evento.shiftKey || (evento.button ?? 0) !== 0) {
-            return;
-          }
-
-          evento.preventDefault();
-          aoTrocar(codigo);
-        },
-      },
+      ao: { click: semSair(() => aoTrocar(codigo)) },
     }),
   }));
 

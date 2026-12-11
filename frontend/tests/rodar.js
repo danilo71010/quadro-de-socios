@@ -1,10 +1,12 @@
-import { testeParcelas } from './grupos/cobranca.js';
+import { testeBalanco, testeRegrasDoPlano } from './grupos/balanco.js';
+import { testeCobrancaDoMes, testeParcelas } from './grupos/cobranca.js';
 import { testeCpf, testeMascaraDeCpf } from './grupos/cpf.js';
 import { testeDom, testeSemHtmlEmTexto } from './grupos/dom.js';
 import { testeEndereco } from './grupos/endereco.js';
 import { testeDatas, testeDinheiro } from './grupos/formatos.js';
 import { testeQuadro } from './grupos/quadro.js';
 import { testeRegrasDaAdesao, testeRegrasDaPessoa, testeSituacao } from './grupos/regras.js';
+import { testeSecaoDeBalanco, testeSecaoDeCobranca, testeSecaoDePlanos } from './grupos/secoes.js';
 import { testeCliente, testeServidor } from './grupos/servidor.js';
 
 /**
@@ -27,11 +29,17 @@ const testes = [
   ['regras da adesão', testeRegrasDaAdesao],
   ['situação', testeSituacao],
   ['parcelas', testeParcelas],
+  ['cobrança do mês', testeCobrancaDoMes],
+  ['regras do plano', testeRegrasDoPlano],
+  ['balanço', testeBalanco],
   ['endereço', testeEndereco],
   ['servidor', testeServidor],
   ['cliente da api', testeCliente],
   ['dom', testeDom],
   ['quadro', testeQuadro],
+  ['seção de cobrança', testeSecaoDeCobranca],
+  ['seção de planos', testeSecaoDePlanos],
+  ['seção de balanço', testeSecaoDeBalanco],
   ['sem html em texto', testeSemHtmlEmTexto],
 ];
 

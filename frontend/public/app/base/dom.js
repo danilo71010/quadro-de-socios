@@ -63,6 +63,23 @@ export function trocar(elemento, ...filhos) {
 }
 
 /**
+ * Ouvinte de clique para elos que trocam de tela sem recarregar a página.
+ * Ctrl, Shift ou botão do meio ficam com o navegador, que abre o endereço
+ * do elo em outra aba.
+ */
+export function semSair(acao) {
+  return (evento) => {
+    if (evento.ctrlKey || evento.metaKey || evento.shiftKey || (evento.button ?? 0) !== 0) {
+      return undefined;
+    }
+
+    evento.preventDefault();
+
+    return acao();
+  };
+}
+
+/**
  * Botão para ações sem volta. O primeiro clique troca o rótulo pela
  * pergunta; o segundo confirma. Sair do botão desiste.
  */
@@ -81,11 +98,12 @@ export function botaoQueConfirma({ rotulo, pergunta, classe = 'botao botao--peri
       perguntando = true;
       botao.textContent = pergunta;
 
-      return;
+      return undefined;
     }
 
     voltar();
-    aoConfirmar();
+
+    return aoConfirmar();
   });
 
   botao.addEventListener('blur', voltar);
