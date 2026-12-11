@@ -36,3 +36,20 @@ CREATE TABLE IF NOT EXISTS adesoes (
 );
 
 CREATE INDEX IF NOT EXISTS idx_adesoes_plano ON adesoes (plano_id);
+
+-- Mensalidade: a cobrança de um mês (competência AAAA-MM) de uma adesão.
+-- UNIQUE (adesao_id, competencia): lançar o mesmo mês duas vezes não duplica.
+-- Valor e vencimento são copiados no lançamento e não mudam mais; paga_em e
+-- forma ficam nulos até a baixa.
+CREATE TABLE IF NOT EXISTS mensalidades (
+    id              INTEGER PRIMARY KEY AUTOINCREMENT,
+    adesao_id       INTEGER NOT NULL REFERENCES adesoes (id),
+    competencia     TEXT NOT NULL,
+    vencimento      TEXT NOT NULL,
+    valor_centavos  INTEGER NOT NULL CHECK (valor_centavos > 0),
+    paga_em         TEXT,
+    forma           TEXT,
+    UNIQUE (adesao_id, competencia)
+);
+
+CREATE INDEX IF NOT EXISTS idx_mensalidades_competencia ON mensalidades (competencia);

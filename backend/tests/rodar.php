@@ -20,6 +20,7 @@ require __DIR__ . '/casos/crud.php';
 require __DIR__ . '/casos/protocolo.php';
 require __DIR__ . '/casos/planos.php';
 require __DIR__ . '/casos/adesoes.php';
+require __DIR__ . '/casos/cobranca.php';
 
 define('URL', rtrim(getenv('APP_URL') ?: 'http://localhost:8081', '/'));
 define('ORIGEM', getenv('ORIGEM_PERMITIDA') ?: 'http://localhost:8080');
@@ -48,6 +49,9 @@ $testes = [
     'aderir e trocar de plano' => 'testeAderirETrocarDePlano',
     'adesão inválida' => 'testeAdesaoInvalida',
     'desligar e readmitir' => 'testeDesligarEReadmitir',
+    'lançar competência' => 'testeLancarCompetencia',
+    'lançamento inválido' => 'testeLancamentoInvalido',
+    'baixa, estorno e cancelamento' => 'testeBaixaEstornoECancelamento',
 ];
 
 $inicio = hrtime(true);

@@ -79,6 +79,21 @@ function contratoDeAdesoesNoSqlite(): int
     return contratoDeAdesoes(new App\Repository\PdoAdesaoRepository($pdo), $pessoas, $planos, 'sqlite');
 }
 
+function contratoDeMensalidadesNoSqlite(): int
+{
+    [$pdo, $pessoas, $planos] = bancoComPessoasEPlanos();
+    $adesoes = new App\Repository\PdoAdesaoRepository($pdo);
+
+    $matriculas = array_map(
+        static fn (int $pessoa): int => (int) $adesoes->criar(
+            new App\Domain\Adesao(null, $pessoa, $planos[0], '2026-01-01', 10, null, null),
+        )->id(),
+        [$pessoas[0], $pessoas[1]],
+    );
+
+    return contratoDeMensalidades(new App\Repository\PdoMensalidadeRepository($pdo), $matriculas, 'sqlite');
+}
+
 $testes = [
     'calendário' => 'testeCalendario',
     'competência' => 'testeCompetencia',
@@ -105,6 +120,13 @@ $testes = [
     'adesões: SQLite' => 'contratoDeAdesoesNoSqlite',
     'adesões: memória' => static fn (): int
         => contratoDeAdesoes(new AdesoesEmMemoria(), [1, 2, 3], [1, 2], 'memória'),
+    'mensalidade' => 'testeMensalidade',
+    'lançamento' => 'testeLancamento',
+    'baixa' => 'testeBaixa',
+    'atraso' => 'testeAtraso',
+    'mensalidades: SQLite' => 'contratoDeMensalidadesNoSqlite',
+    'mensalidades: memória' => static fn (): int
+        => contratoDeMensalidades(new MensalidadesEmMemoria(), [1, 2], 'memória'),
 ];
 
 $inicio = hrtime(true);

@@ -6,6 +6,7 @@ namespace App;
 
 use App\Config\Config;
 use App\Controller\AdesaoController;
+use App\Controller\CobrancaController;
 use App\Controller\PessoaController;
 use App\Controller\PlanoController;
 use App\Database\Connection;
@@ -57,6 +58,7 @@ final class Bootstrap
             'planos' => fn (): PlanoController => new PlanoController($this->servicos()->catalogo()),
             'adesoes' => fn (): AdesaoController
                 => new AdesaoController($this->servicos()->adesao(), $this->servicos()->quadro()),
+            'cobranca' => fn (): CobrancaController => new CobrancaController($this->servicos()->cobranca()),
         ]);
 
         return $router;

@@ -21,7 +21,7 @@ use InvalidArgumentException;
 final class Routes
 {
     /** Nomes das fábricas que register() espera receber. */
-    public const CONTROLLERS = ['pessoas', 'planos', 'adesoes'];
+    public const CONTROLLERS = ['pessoas', 'planos', 'adesoes', 'cobranca'];
 
     /**
      * @param array<string, callable> $controllers uma fábrica por nome de CONTROLLERS
@@ -39,6 +39,30 @@ final class Routes
         self::pessoas($router, $controllers['pessoas']);
         self::planos($router, $controllers['planos']);
         self::adesoes($router, $controllers['adesoes']);
+        self::cobranca($router, $controllers['cobranca']);
+    }
+
+    private static function cobranca(Router $router, callable $controller): void
+    {
+        $router->get('/mensalidades', static fn (Request $request): Response => $controller()->doMes($request));
+        $router->post('/mensalidades/lancamento', static fn (Request $request): Response => $controller()->lancar($request));
+
+        $router->get(
+            '/pessoas/{id:int}/mensalidades',
+            static fn (Request $request, array $params): Response => $controller()->daPessoa((int) $params['id']),
+        );
+        $router->put(
+            '/mensalidades/{id:int}/pagamento',
+            static fn (Request $request, array $params): Response => $controller()->baixar($request, (int) $params['id']),
+        );
+        $router->delete(
+            '/mensalidades/{id:int}/pagamento',
+            static fn (Request $request, array $params): Response => $controller()->estornar((int) $params['id']),
+        );
+        $router->delete(
+            '/mensalidades/{id:int}',
+            static fn (Request $request, array $params): Response => $controller()->cancelar((int) $params['id']),
+        );
     }
 
     private static function adesoes(Router $router, callable $controller): void
