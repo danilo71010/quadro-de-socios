@@ -1,0 +1,530 @@
+/*
+ * A mesa da secretaria: cabeçalho de papel timbrado e duas colunas. À
+ * esquerda o quadro com os cartões das pessoas, sempre à vista; à direita a
+ * pasta com abas de fichário.
+ */
+
+/* ---------- Cabeçalho ---------- */
+
+.cabecalho {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1.5rem;
+  max-width: 82rem;
+  margin: 0 auto;
+  padding: 1.25rem 1.5rem 1rem;
+  border-bottom: 4px double var(--tinta);
+}
+
+.cabecalho__marca {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+}
+
+.cabecalho__selo {
+  display: grid;
+  place-items: center;
+  width: 3.25rem;
+  height: 3.25rem;
+  border: 2px solid var(--musgo);
+  border-radius: 50%;
+  outline: 1px solid var(--musgo);
+  outline-offset: 3px;
+  color: var(--musgo);
+  font-family: var(--letra-titulo);
+  font-size: 1.15rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+}
+
+.cabecalho__titulo {
+  font-size: 1.75rem;
+  letter-spacing: 0.01em;
+}
+
+.cabecalho__lema {
+  color: var(--tinta-suave);
+  font-size: 0.9rem;
+}
+
+.cabecalho__hoje {
+  color: var(--tinta-suave);
+  font-family: var(--letra-titulo);
+  font-style: italic;
+}
+
+/* ---------- Mesa ---------- */
+
+.mesa {
+  display: grid;
+  grid-template-columns: minmax(18rem, 23rem) minmax(0, 1fr);
+  align-items: start;
+  gap: 1.75rem;
+  max-width: 82rem;
+  margin: 0 auto;
+  padding: 1.5rem;
+}
+
+.mesa__espera,
+.mesa__pane {
+  grid-column: 1 / -1;
+  padding: 2rem;
+  border: 1px dashed var(--linha);
+  border-radius: var(--raio);
+  background: var(--folha);
+  text-align: center;
+}
+
+.mesa__pane > * + * {
+  margin-top: 0.75rem;
+}
+
+/* ---------- Quadro ---------- */
+
+.quadro {
+  position: sticky;
+  top: 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  max-height: calc(100vh - 2rem);
+}
+
+.quadro__topo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.quadro__titulo {
+  font-size: 1.35rem;
+}
+
+.quadro__busca {
+  width: 100%;
+  min-height: 2.6rem;
+  padding: 0.4rem 0.75rem;
+  border: 2px solid var(--tinta-suave);
+  border-radius: var(--raio);
+  background: var(--folha);
+  color: var(--tinta);
+  font: inherit;
+}
+
+.quadro__busca::placeholder {
+  color: var(--tinta-suave);
+}
+
+.quadro__filtros {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.filtro {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 2rem;
+  padding: 0.15rem 0.6rem;
+  border: 1.5px solid var(--linha);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--tinta);
+  font: inherit;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.filtro:hover {
+  border-color: var(--tinta-suave);
+}
+
+.filtro[aria-pressed="true"] {
+  border-color: var(--tinta);
+  background: var(--tinta);
+  color: var(--folha);
+}
+
+.filtro__conta {
+  min-width: 1.4rem;
+  padding: 0 0.3rem;
+  border-radius: 999px;
+  background: rgb(38 34 28 / 10%);
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-align: center;
+}
+
+.filtro[aria-pressed="true"] .filtro__conta {
+  background: rgb(255 250 240 / 22%);
+}
+
+.quadro__resumo {
+  color: var(--tinta-suave);
+  font-size: 0.85rem;
+}
+
+.quadro__lista {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  min-height: 6rem;
+  margin: 0 -0.4rem;
+  padding: 0.2rem 0.4rem 0.75rem;
+  overflow-y: auto;
+}
+
+.quadro__vazio {
+  padding: 1.5rem 1rem;
+  border: 1px dashed var(--linha);
+  border-radius: var(--raio);
+  color: var(--tinta-suave);
+  text-align: center;
+}
+
+/* ---------- Cartão de pessoa ---------- */
+
+.cartao {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  padding: 0.65rem 0.8rem 0.7rem 0.9rem;
+  border: 1px solid var(--linha);
+  border-left: 6px solid var(--grafite);
+  border-radius: var(--raio);
+  background: var(--folha);
+  box-shadow: var(--sombra);
+  color: inherit;
+  text-decoration: none;
+  transition: transform 120ms ease, border-color 120ms ease;
+}
+
+.cartao:hover {
+  transform: translateX(3px);
+}
+
+.cartao--em_dia {
+  border-left-color: var(--musgo);
+}
+
+.cartao--atrasado {
+  border-left-color: var(--terracota);
+}
+
+.cartao--sem_adesao {
+  border-left-color: var(--mostarda);
+}
+
+.cartao[aria-current="true"] {
+  border-color: var(--tinta);
+  border-left-width: 6px;
+  background: #fff;
+  box-shadow: 4px 4px 0 var(--tinta);
+}
+
+.cartao__topo {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.6rem;
+}
+
+.cartao__nome {
+  font-family: var(--letra-titulo);
+  font-size: 1.05rem;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.cartao__linha {
+  color: var(--tinta-suave);
+  font-size: 0.85rem;
+}
+
+.cartao__divida {
+  margin-top: 0.15rem;
+  color: var(--terracota-escura);
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+/* ---------- Pasta com abas ---------- */
+
+.pasta {
+  min-width: 0;
+}
+
+.pasta__abas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  padding-left: 0.75rem;
+}
+
+.pasta__aba {
+  position: relative;
+  top: 1px;
+  padding: 0.5rem 1.1rem 0.45rem;
+  border: 1px solid var(--linha);
+  border-bottom-color: var(--tinta);
+  border-radius: 12px 12px 0 0;
+  background: var(--vinco);
+  color: var(--tinta-suave);
+  font-family: var(--letra-titulo);
+  font-size: 1.02rem;
+  text-decoration: none;
+}
+
+.pasta__aba:hover {
+  color: var(--tinta);
+}
+
+.pasta__aba[aria-selected="true"] {
+  border-color: var(--tinta);
+  border-bottom-color: var(--folha);
+  background: var(--folha);
+  color: var(--tinta);
+  font-weight: 700;
+}
+
+.pasta__folha {
+  min-height: 24rem;
+  padding: 1.75rem;
+  border: 1px solid var(--tinta);
+  border-radius: var(--raio);
+  background: var(--folha);
+  box-shadow: 6px 6px 0 rgb(38 34 28 / 12%);
+}
+
+.pasta__folha:focus-visible {
+  outline-offset: 4px;
+}
+
+/* ---------- Ficha ---------- */
+
+.ficha {
+  display: flex;
+  flex-direction: column;
+  gap: 1.75rem;
+}
+
+.ficha__topo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem 1.5rem;
+}
+
+.ficha__sobre {
+  color: var(--tinta-suave);
+  font-size: 0.85rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.ficha__nome {
+  font-size: 1.9rem;
+  overflow-wrap: anywhere;
+}
+
+.ficha__divida {
+  margin-top: 0.25rem;
+  color: var(--terracota-escura);
+  font-weight: 700;
+}
+
+.ficha__convite {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  max-width: 34rem;
+  margin: 3rem auto;
+  color: var(--tinta-suave);
+  text-align: center;
+}
+
+.ficha__convite .ficha__nome {
+  color: var(--tinta);
+}
+
+/* ---------- Blocos da folha ---------- */
+
+.bloco {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+  padding-top: 1.1rem;
+  border-top: 1px dashed var(--tinta-suave);
+}
+
+.bloco__titulo {
+  font-size: 1.15rem;
+}
+
+.bloco__nota {
+  max-width: 44rem;
+  color: var(--tinta-suave);
+}
+
+.bloco__vazio {
+  padding: 1rem;
+  border: 1px dashed var(--linha);
+  border-radius: var(--raio);
+  color: var(--tinta-suave);
+}
+
+.dados {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  gap: 0.75rem 1.5rem;
+  margin: 0;
+}
+
+.dados__par--largo {
+  grid-column: span 2;
+}
+
+.dados dt {
+  color: var(--tinta-suave);
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.dados dd {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.recolhido {
+  border: 1px solid var(--linha);
+  border-radius: var(--raio);
+}
+
+.recolhido > summary {
+  padding: 0.6rem 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.recolhido > .formulario {
+  padding: 0.25rem 0.9rem 0.9rem;
+}
+
+/* ---------- Mensalidades ---------- */
+
+.parcelas {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.parcela {
+  display: grid;
+  grid-template-columns: minmax(9rem, 1fr) auto auto auto;
+  align-items: center;
+  gap: 0.4rem 1rem;
+  padding: 0.6rem 0.25rem;
+  border-bottom: 1px dashed var(--linha);
+}
+
+.parcela:last-child {
+  border-bottom: 0;
+}
+
+.parcela__oque {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.parcela__mes {
+  font-family: var(--letra-titulo);
+  font-size: 1.05rem;
+}
+
+.parcela__quando {
+  color: var(--tinta-suave);
+  font-size: 0.85rem;
+}
+
+.parcela--vencida .parcela__quando {
+  color: var(--terracota-escura);
+  font-weight: 600;
+}
+
+.parcela__valor {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.parcela__acoes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.4rem;
+  min-width: 17rem;
+}
+
+.parcela__acoes .botao {
+  min-height: 2.25rem;
+  padding: 0.25rem 0.7rem;
+}
+
+.parcela__forma {
+  min-height: 2.25rem;
+  padding: 0.2rem 0.4rem;
+  border: 1.5px solid var(--linha);
+  border-radius: var(--raio);
+  background: var(--folha);
+  color: var(--tinta);
+  font: inherit;
+}
+
+/* ---------- Tela estreita: uma coluna, quadro em cima ---------- */
+
+@media (max-width: 900px) {
+  .mesa {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 1rem;
+  }
+
+  .quadro {
+    position: static;
+    max-height: none;
+  }
+
+  .quadro__lista {
+    max-height: 45vh;
+  }
+
+  .pasta__folha {
+    padding: 1.1rem;
+  }
+
+  .ficha__topo {
+    flex-wrap: wrap;
+  }
+
+  .parcela {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .parcela__acoes {
+    grid-column: 1 / -1;
+    justify-content: flex-start;
+    min-width: 0;
+  }
+}

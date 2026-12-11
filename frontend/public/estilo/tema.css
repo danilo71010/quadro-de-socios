@@ -1,0 +1,313 @@
+/*
+ * Tema "papel e tinta": fundo de papel, tinta escura, verde-musgo para o que
+ * é ação e terracota para o que está em atraso. Aqui ficam as cores, a
+ * tipografia e as peças pequenas (botão, campo, carimbo, selo, aviso).
+ */
+
+:root {
+  --papel: #f4eee1;
+  --folha: #fffaf0;
+  --vinco: #eadfc8;
+  --linha: #cfc3a8;
+  --tinta: #26221c;
+  --tinta-suave: #5a5246;
+
+  --musgo: #2f5d50;
+  --musgo-escuro: #21453b;
+  --terracota: #a8461f;
+  --terracota-escura: #86350f;
+  --mostarda: #b98a1e;
+  --mostarda-escura: #73540b;
+  --grafite: #615b50;
+
+  --letra-titulo: Georgia, "Times New Roman", serif;
+  --letra-texto: "Segoe UI", system-ui, -apple-system, sans-serif;
+
+  --raio: 8px;
+  --sombra: 0 1px 0 rgb(38 34 28 / 8%), 0 6px 16px -10px rgb(38 34 28 / 35%);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  font-size: 100%;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background-color: var(--papel);
+  background-image: radial-gradient(rgb(38 34 28 / 5%) 1px, transparent 1px);
+  background-size: 18px 18px;
+  color: var(--tinta);
+  font-family: var(--letra-texto);
+  line-height: 1.5;
+}
+
+h1,
+h2,
+h3 {
+  margin: 0;
+  font-family: var(--letra-titulo);
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+p {
+  margin: 0;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+:focus-visible {
+  outline: 3px solid var(--musgo);
+  outline-offset: 2px;
+}
+
+/* ---------- Botões ---------- */
+
+.botao {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.5rem;
+  padding: 0.4rem 1rem;
+  border: 2px solid var(--tinta);
+  border-radius: var(--raio);
+  background: transparent;
+  color: var(--tinta);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 120ms ease, color 120ms ease, transform 120ms ease;
+}
+
+.botao:active {
+  transform: translateY(1px);
+}
+
+.botao--principal {
+  border-color: var(--musgo);
+  background: var(--musgo);
+  color: var(--folha);
+}
+
+.botao--principal:hover {
+  border-color: var(--musgo-escuro);
+  background: var(--musgo-escuro);
+}
+
+.botao--discreto {
+  min-height: 2.25rem;
+  padding: 0.25rem 0.7rem;
+  border-color: var(--linha);
+  color: var(--tinta-suave);
+  font-weight: 500;
+}
+
+.botao--discreto:hover {
+  border-color: var(--tinta-suave);
+  color: var(--tinta);
+}
+
+.botao--perigo {
+  border-color: var(--terracota);
+  color: var(--terracota-escura);
+}
+
+.botao--perigo:hover {
+  background: var(--terracota);
+  color: var(--folha);
+}
+
+/* ---------- Campos ---------- */
+
+.campo {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  min-width: 0;
+}
+
+.campo__rotulo {
+  color: var(--tinta-suave);
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+/* Linha de formulário de papel: só o traço de baixo. */
+.campo__entrada {
+  width: 100%;
+  min-height: 2.5rem;
+  padding: 0.3rem 0.4rem;
+  border: 0;
+  border-bottom: 2px solid var(--tinta-suave);
+  border-radius: 4px 4px 0 0;
+  background: rgb(38 34 28 / 4%);
+  color: var(--tinta);
+  font: inherit;
+  font-size: 1.05rem;
+}
+
+.campo__entrada:focus-visible {
+  border-bottom-color: var(--musgo);
+  background: #fff;
+}
+
+.campo__entrada[aria-invalid="true"] {
+  border-bottom-color: var(--terracota);
+  background: rgb(168 70 31 / 8%);
+}
+
+.campo__dica {
+  color: var(--tinta-suave);
+  font-size: 0.8rem;
+}
+
+.campo__erro {
+  color: var(--terracota-escura);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.formulario__campos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: 1rem 1.5rem;
+}
+
+.formulario__acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  justify-content: space-between;
+  margin-top: 1.25rem;
+}
+
+/* ---------- Carimbo (situação do sócio) ---------- */
+
+.carimbo {
+  display: inline-block;
+  flex: none;
+  padding: 0.05rem 0.4rem;
+  border: 2px solid currentcolor;
+  border-radius: 4px;
+  font-family: var(--letra-texto);
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  line-height: 1.5;
+  text-transform: uppercase;
+  white-space: nowrap;
+  transform: rotate(-3deg);
+}
+
+.carimbo--grande {
+  padding: 0.3rem 0.9rem;
+  border: 4px double currentcolor;
+  font-size: 1rem;
+  transform: rotate(-6deg);
+}
+
+.carimbo--em_dia {
+  color: var(--musgo);
+}
+
+.carimbo--atrasado {
+  color: var(--terracota);
+}
+
+.carimbo--desligado {
+  color: var(--grafite);
+}
+
+.carimbo--sem_adesao {
+  color: var(--mostarda-escura);
+}
+
+/* ---------- Selo (estado da mensalidade) ---------- */
+
+.selo {
+  display: inline-block;
+  padding: 0.05rem 0.6rem;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.selo--paga {
+  background: rgb(47 93 80 / 14%);
+  color: var(--musgo-escuro);
+}
+
+.selo--vencida {
+  background: rgb(168 70 31 / 14%);
+  color: var(--terracota-escura);
+}
+
+.selo--a_vencer {
+  background: rgb(185 138 30 / 20%);
+  color: var(--mostarda-escura);
+}
+
+/* ---------- Avisos ---------- */
+
+.avisos {
+  position: fixed;
+  right: 1.25rem;
+  bottom: 1.25rem;
+  z-index: 10;
+  max-width: min(26rem, calc(100vw - 2.5rem));
+}
+
+.aviso {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  padding: 0.75rem 0.75rem 0.75rem 1rem;
+  border-radius: var(--raio);
+  box-shadow: var(--sombra);
+  color: var(--folha);
+  font-weight: 600;
+}
+
+.aviso--bom {
+  background: var(--musgo-escuro);
+}
+
+.aviso--ruim {
+  background: var(--terracota-escura);
+}
+
+.aviso__fechar {
+  flex: none;
+  width: 1.75rem;
+  height: 1.75rem;
+  border: 0;
+  border-radius: 50%;
+  background: rgb(255 250 240 / 18%);
+  color: inherit;
+  font: inherit;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.aviso__fechar:focus-visible {
+  outline-color: var(--folha);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}

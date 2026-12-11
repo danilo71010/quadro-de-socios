@@ -1,26 +1,38 @@
-import { testeApi } from './grupos/api.js';
-import { testeCpf } from './grupos/cpf.js';
-import { testeFormulario } from './grupos/formulario.js';
-import { testeServidor } from './grupos/servidor.js';
-import { testeValidacao } from './grupos/validacao.js';
+import { testeParcelas } from './grupos/cobranca.js';
+import { testeCpf, testeMascaraDeCpf } from './grupos/cpf.js';
+import { testeDom, testeSemHtmlEmTexto } from './grupos/dom.js';
+import { testeEndereco } from './grupos/endereco.js';
+import { testeDatas, testeDinheiro } from './grupos/formatos.js';
+import { testeQuadro } from './grupos/quadro.js';
+import { testeRegrasDaAdesao, testeRegrasDaPessoa, testeSituacao } from './grupos/regras.js';
+import { testeCliente, testeServidor } from './grupos/servidor.js';
 
 /**
- * Suíte do frontend: módulos puros, sem DOM real e sem rede.
+ * Suíte do site: módulos puros e montagem de tela sobre um documento falso.
+ * Sem navegador e sem rede.
  *
- *   npm test                       (ou: node tests/rodar.js)
- *   bun tests/rodar.js             (navegador não envolvido)
  *   docker compose --profile testes run --rm frontend-testes
+ *   node tests/rodar.js            (para quem tem Node instalado)
  *
  * Cada grupo devolve quantos casos rodou; o processo sai com código != 0
  * se algum grupo falhar.
  */
 
 const testes = [
+  ['dinheiro', testeDinheiro],
+  ['datas', testeDatas],
   ['cpf', testeCpf],
-  ['validação', testeValidacao],
-  ['api', testeApi],
-  ['formulário', testeFormulario],
+  ['máscara de cpf', testeMascaraDeCpf],
+  ['regras da pessoa', testeRegrasDaPessoa],
+  ['regras da adesão', testeRegrasDaAdesao],
+  ['situação', testeSituacao],
+  ['parcelas', testeParcelas],
+  ['endereço', testeEndereco],
   ['servidor', testeServidor],
+  ['cliente da api', testeCliente],
+  ['dom', testeDom],
+  ['quadro', testeQuadro],
+  ['sem html em texto', testeSemHtmlEmTexto],
 ];
 
 const inicio = performance.now();

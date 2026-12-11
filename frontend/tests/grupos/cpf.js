@@ -1,4 +1,4 @@
-import { cpfValido, formatarCpf, somenteDigitos } from '../../public/js/cpf.js';
+import { cpfValido, formatarCpf, mascararCampoDeCpf, somenteDigitos } from '../../public/app/formato/cpf.js';
 import { afirmarIgual } from '../assertivas.js';
 
 /**
@@ -37,6 +37,62 @@ export function testeCpf() {
   afirmarIgual(false, cpfValido(''), 'recusa vazio');
   casos += 1;
   afirmarIgual(false, cpfValido('abc'), 'recusa letras');
+  casos += 1;
+
+  return casos;
+}
+
+/** Campo de texto falso: só o que a máscara lê e escreve. */
+function campo(valor, cursor) {
+  return {
+    value: valor,
+    selectionStart: cursor,
+    selectionEnd: cursor,
+    setSelectionRange(inicio, fim) {
+      this.selectionStart = inicio;
+      this.selectionEnd = fim;
+    },
+  };
+}
+
+/**
+ * Máscara no campo: o valor formata, e o cursor não pula para o fim.
+ * Sem preservar o cursor, corrigir um dígito no meio do CPF é impossível.
+ */
+export function testeMascaraDeCpf() {
+  let casos = 0;
+
+  const digitando = campo('1114', 4);
+  mascararCampoDeCpf(digitando);
+  afirmarIgual('111.4', digitando.value, 'aplica a máscara enquanto digita');
+  casos += 1;
+  afirmarIgual(5, digitando.selectionStart, 'e deixa o cursor depois do dígito digitado');
+  casos += 1;
+
+  const noMeio = campo('11144477735', 5);
+  mascararCampoDeCpf(noMeio);
+  afirmarIgual('111.444.777-35', noMeio.value, 'formata o CPF completo');
+  casos += 1;
+  afirmarIgual(6, noMeio.selectionStart, 'sem jogar o cursor para o fim ao editar no meio');
+  casos += 1;
+
+  const inserindo = campo('111944477735', 4);
+  mascararCampoDeCpf(inserindo);
+  afirmarIgual('111.944.477-73', inserindo.value, 'descarta o 12º dígito em vez de crescer');
+  casos += 1;
+  afirmarIgual(5, inserindo.selectionStart, 'mantendo a posição relativa aos dígitos');
+  casos += 1;
+
+  const vazio = campo('', 0);
+  mascararCampoDeCpf(vazio);
+  afirmarIgual('', vazio.value, 'campo vazio continua vazio');
+  casos += 1;
+  afirmarIgual(0, vazio.selectionStart, 'com o cursor no início');
+  casos += 1;
+
+  const estavel = campo('111.444.777-35', 14);
+  mascararCampoDeCpf(estavel);
+  afirmarIgual(14, estavel.selectionStart, 'quando o valor já está formatado, o cursor não se mexe');
   casos += 1;
 
   return casos;
