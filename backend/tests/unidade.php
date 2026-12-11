@@ -18,8 +18,11 @@ require_once __DIR__ . '/repositorioEmMemoria.php';
 require_once __DIR__ . '/calendarioFixo.php';
 require_once __DIR__ . '/contrato.php';
 
-foreach (glob(__DIR__ . '/grupos/*.php') ?: [] as $arquivo) {
-    require_once $arquivo;
+// memoria/ tem os dublês, contratos/ o contrato de cada repositório novo.
+foreach (['memoria', 'contratos', 'grupos'] as $pasta) {
+    foreach (glob(__DIR__ . "/$pasta/*.php") ?: [] as $arquivo) {
+        require_once $arquivo;
+    }
 }
 
 /** SQLite em memória com o mesmo esquema do container: contrato sem arquivo. */
@@ -50,6 +53,11 @@ $testes = [
     'contrato: SQLite' => static fn (): int
         => contrato(new App\Repository\PdoPessoaRepository(bancoEmMemoria()), 'sqlite'),
     'contrato: memória' => static fn (): int => contrato(new PessoaRepositoryEmMemoria(), 'memória'),
+    'plano: validação' => 'testeValidacaoDePlano',
+    'plano: serviço' => 'testeServicoDePlanos',
+    'planos: SQLite' => static fn (): int
+        => contratoDePlanos(new App\Repository\PdoPlanoRepository(bancoEmMemoria()), 'sqlite'),
+    'planos: memória' => static fn (): int => contratoDePlanos(new PlanosEmMemoria(), 'memória'),
 ];
 
 $inicio = hrtime(true);

@@ -32,11 +32,14 @@ function testeRotas(): int
 
     $router = new Router();
 
-    Routes::register($router, static function () use (&$construcoes): never {
+    $fabrica = static function () use (&$construcoes): never {
         $construcoes++;
 
         throw new RuntimeException('a fábrica não deveria ser chamada');
-    });
+    };
+
+    // Uma fábrica por controller; todas contam no mesmo contador.
+    Routes::register($router, array_fill_keys(Routes::CONTROLLERS, $fabrica));
 
     $health = $router->dispatch(pedidoDeTeste('GET', '/health'));
     afirmarIgual(200, $health->status, '/health responde 200');
@@ -64,6 +67,23 @@ function testeRotas(): int
     );
     $casos++;
     afirmarIgual(1, $construcoes, 'uma única vez por requisição');
+    $casos++;
+
+    foreach ([['GET', '/planos'], ['DELETE', '/planos/3']] as [$metodo, $caminho]) {
+        $antes = $construcoes;
+        capturar(static fn (): Response => $router->dispatch(pedidoDeTeste($metodo, $caminho)));
+        afirmarIgual($antes + 1, $construcoes, "$metodo $caminho constrói o controller dele");
+        $casos++;
+    }
+
+    $faltando = capturar(static function (): void {
+        Routes::register(new Router(), []);
+    });
+    afirmar(
+        'registrar as rotas sem as fábricas falha na hora, não na primeira requisição',
+        $faltando instanceof InvalidArgumentException,
+        'recebi ' . $faltando::class,
+    );
     $casos++;
 
     $tipoInvalido = capturar(static function (): void {

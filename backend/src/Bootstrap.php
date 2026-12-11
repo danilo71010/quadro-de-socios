@@ -6,15 +6,20 @@ namespace App;
 
 use App\Config\Config;
 use App\Controller\PessoaController;
+use App\Controller\PlanoController;
 use App\Database\Connection;
 use App\Domain\PessoaValidator;
+use App\Domain\PlanoValidator;
 use App\Http\Cors;
 use App\Http\ErrorHandler;
 use App\Http\Request;
 use App\Http\Response;
 use App\Http\Router;
 use App\Repository\PdoPessoaRepository;
+use App\Repository\PdoPlanoRepository;
 use App\Service\PessoaService;
+use App\Service\PlanoService;
+use PDO;
 use Throwable;
 
 /**
@@ -24,6 +29,8 @@ use Throwable;
  */
 final class Bootstrap
 {
+    private ?PDO $pdo = null;
+
     public function __construct(private readonly ErrorHandler $errorHandler = new ErrorHandler())
     {
     }
@@ -48,20 +55,29 @@ final class Bootstrap
     {
         $router = new Router();
 
-        // A fábrica adia a criação do controller (e da conexão PDO) até que
-        // uma rota de /pessoas seja realmente despachada.
-        Routes::register(
-            $router,
-            fn (): PessoaController => new PessoaController($this->pessoaService()),
-        );
+        // As fábricas adiam a criação do controller (e da conexão PDO) até que
+        // uma rota dele seja realmente despachada.
+        Routes::register($router, [
+            'pessoas' => fn (): PessoaController => new PessoaController($this->pessoaService()),
+            'planos' => fn (): PlanoController => new PlanoController($this->planoService()),
+        ]);
 
         return $router;
     }
 
     private function pessoaService(): PessoaService
     {
-        $pdo = Connection::create(Config::dbPath());
+        return new PessoaService(new PdoPessoaRepository($this->pdo()), new PessoaValidator());
+    }
 
-        return new PessoaService(new PdoPessoaRepository($pdo), new PessoaValidator());
+    private function planoService(): PlanoService
+    {
+        return new PlanoService(new PdoPlanoRepository($this->pdo()), new PlanoValidator());
+    }
+
+    /** Uma conexão por requisição, aberta só quando alguém precisa dela. */
+    private function pdo(): PDO
+    {
+        return $this->pdo ??= Connection::create(Config::dbPath());
     }
 }

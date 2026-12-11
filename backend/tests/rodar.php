@@ -18,6 +18,7 @@ require __DIR__ . '/http.php';
 require __DIR__ . '/apoioHttp.php';
 require __DIR__ . '/casos/crud.php';
 require __DIR__ . '/casos/protocolo.php';
+require __DIR__ . '/casos/planos.php';
 
 define('URL', rtrim(getenv('APP_URL') ?: 'http://localhost:8081', '/'));
 define('ORIGEM', getenv('ORIGEM_PERMITIDA') ?: 'http://localhost:8080');
@@ -39,6 +40,9 @@ $testes = [
     'id não numérico' => 'testeIdNaoNumerico',
     'cors' => 'testeCors',
     'conteúdo json' => 'testeConteudoJson',
+    'planos: criar e listar' => 'testePlanosCriarEListar',
+    'planos: inválidos' => 'testePlanosInvalidos',
+    'planos: alterar e excluir' => 'testePlanosAlterarEExcluir',
 ];
 
 $inicio = hrtime(true);

@@ -12,3 +12,12 @@ CREATE TABLE IF NOT EXISTS pessoas (
 );
 
 CREATE INDEX IF NOT EXISTS idx_pessoas_nome ON pessoas (nome);
+
+-- Catálogo de planos. O valor é guardado em centavos (inteiro).
+-- COLLATE NOCASE no nome: "individual" e "Individual" são o mesmo plano.
+CREATE TABLE IF NOT EXISTS planos (
+    id              INTEGER PRIMARY KEY AUTOINCREMENT,
+    nome            TEXT NOT NULL UNIQUE COLLATE NOCASE,
+    valor_centavos  INTEGER NOT NULL CHECK (valor_centavos > 0),
+    criado_em       TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now'))
+);
