@@ -60,7 +60,7 @@ outro trabalho da turma já seguiu esse caminho.
 | Resumo | calculado no serviço, com objetos de domínio | testável com os dublês, sem SQL de relatório |
 | Endereço da API | mesmo host da página, porta 8081 | página em 127.0.0.1 chamando `localhost` trava no Windows |
 | Cache | site servido com `Cache-Control: no-cache` | o navegador segurava JavaScript antigo |
-| Navegação | `?aba=` e `?pessoa=` com a History API | o botão voltar funciona e o endereço pode ser copiado |
+| Navegação | `?aba=`, `?pessoa=` e `?mes=` com a History API | o botão voltar funciona e o endereço pode ser copiado |
 
 ## Telas
 
