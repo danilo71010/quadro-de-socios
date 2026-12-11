@@ -9,6 +9,9 @@ $raiz = $PSScriptRoot
 # Cria o banco SQLite (backend/var/socios.sqlite) se ainda não existir.
 php "$raiz\backend\bin\init-db.php"
 
+# Dados de demonstração: só entram se o banco estiver vazio.
+php "$raiz\backend\bin\semear.php"
+
 # A API fica em uma janela separada; o site fica nesta.
 Start-Process php -ArgumentList "-S", "127.0.0.1:8081", "-t", "`"$raiz\backend\public`"", "`"$raiz\backend\public\index.php`""
 

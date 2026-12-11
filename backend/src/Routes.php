@@ -21,7 +21,7 @@ use InvalidArgumentException;
 final class Routes
 {
     /** Nomes das fábricas que register() espera receber. */
-    public const CONTROLLERS = ['pessoas', 'planos', 'adesoes', 'cobranca'];
+    public const CONTROLLERS = ['pessoas', 'planos', 'adesoes', 'cobranca', 'balanco'];
 
     /**
      * @param array<string, callable> $controllers uma fábrica por nome de CONTROLLERS
@@ -40,6 +40,9 @@ final class Routes
         self::planos($router, $controllers['planos']);
         self::adesoes($router, $controllers['adesoes']);
         self::cobranca($router, $controllers['cobranca']);
+
+        $balanco = $controllers['balanco'];
+        $router->get('/balanco', static fn (Request $request): Response => $balanco()->show($request));
     }
 
     private static function cobranca(Router $router, callable $controller): void

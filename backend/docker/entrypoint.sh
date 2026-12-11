@@ -11,6 +11,9 @@ chown -R www-data:www-data "$DB_DIR"
 # Cria as tabelas caso ainda não existam (idempotente).
 php /var/www/html/bin/init-db.php
 
+# Dados de demonstração: só entram se o banco estiver vazio.
+php /var/www/html/bin/semear.php
+
 # O Apache roda como www-data, então garante escrita no arquivo do SQLite.
 chown -R www-data:www-data "$DB_DIR"
 

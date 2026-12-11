@@ -127,6 +127,9 @@ $testes = [
     'mensalidades: SQLite' => 'contratoDeMensalidadesNoSqlite',
     'mensalidades: memória' => static fn (): int
         => contratoDeMensalidades(new MensalidadesEmMemoria(), [1, 2], 'memória'),
+    'balanço' => 'testeBalanco',
+    'demonstração' => 'testeAmostra',
+    'demonstração no SQLite' => 'testeAmostraNoSqlite',
 ];
 
 $inicio = hrtime(true);

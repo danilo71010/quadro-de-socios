@@ -76,6 +76,7 @@ function testeRotas(): int
         ['GET', '/mensalidades'], ['POST', '/mensalidades/lancamento'],
         ['GET', '/pessoas/3/mensalidades'], ['PUT', '/mensalidades/3/pagamento'],
         ['DELETE', '/mensalidades/3/pagamento'], ['DELETE', '/mensalidades/3'],
+        ['GET', '/balanco'],
     ];
 
     foreach ($rotas as [$metodo, $caminho]) {

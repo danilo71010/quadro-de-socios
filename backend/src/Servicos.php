@@ -16,6 +16,7 @@ use App\Repository\PdoPlanoRepository;
 use App\Repository\PessoaRepository;
 use App\Repository\PlanoRepository;
 use App\Service\AdesaoService;
+use App\Service\BalancoService;
 use App\Service\CobrancaService;
 use App\Service\PessoaService;
 use App\Service\PlanoService;
@@ -72,6 +73,16 @@ final class Servicos
     public function quadro(): QuadroService
     {
         return new QuadroService($this->pessoas, $this->adesoes, $this->planos, $this->mensalidades, $this->calendario);
+    }
+
+    public function balanco(): BalancoService
+    {
+        return new BalancoService($this->quadro(), $this->mensalidades, $this->planos, $this->calendario);
+    }
+
+    public function calendario(): Calendario
+    {
+        return $this->calendario;
     }
 
     public function cobranca(): CobrancaService

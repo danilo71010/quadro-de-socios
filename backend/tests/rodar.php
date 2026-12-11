@@ -21,9 +21,10 @@ require __DIR__ . '/casos/protocolo.php';
 require __DIR__ . '/casos/planos.php';
 require __DIR__ . '/casos/adesoes.php';
 require __DIR__ . '/casos/cobranca.php';
+require __DIR__ . '/casos/balanco.php';
 
-define('URL', rtrim(getenv('APP_URL') ?: 'http://localhost:8081', '/'));
-define('ORIGEM', getenv('ORIGEM_PERMITIDA') ?: 'http://localhost:8080');
+define('URL', rtrim(getenv('APP_URL') ?: 'http://127.0.0.1:8081', '/'));
+define('ORIGEM', getenv('ORIGEM_PERMITIDA') ?: 'http://127.0.0.1:8080');
 
 $testes = [
     'health' => 'testeHealth',
@@ -52,6 +53,8 @@ $testes = [
     'lançar competência' => 'testeLancarCompetencia',
     'lançamento inválido' => 'testeLancamentoInvalido',
     'baixa, estorno e cancelamento' => 'testeBaixaEstornoECancelamento',
+    'balanço do mês' => 'testeBalancoDoMes',
+    'balanço de outro mês' => 'testeBalancoDeOutroMes',
 ];
 
 $inicio = hrtime(true);
